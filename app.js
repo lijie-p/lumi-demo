@@ -9,6 +9,7 @@ const state = {
   clientProfileOpen: false,
   highlightedMemoryId: null,
   aboutMemoryOpen: false,
+  demoPushesOpen: false,
   recordReturnTab: 'chat',
   taskFilter: 'all',
   recFilter: 'all',
@@ -932,6 +933,7 @@ function restartDemo() {
   }
   clearGreetingName();
   clearConnectorPrompt();
+  state.demoPushesOpen = false;
   clearLogin();
   document.getElementById('welcomeGate')?.classList.remove('hidden');
   document.getElementById('phoneFrame')?.classList.remove('record-detail-open');
@@ -1412,6 +1414,7 @@ function renderChatPushes() {
   const hello = `${dayGreeting()}，${savedGreetingName() || '林先生'}。`;
   const thingsLine = total ? '这几件我想先跟你说。' : '今天没有要先跟你说的事。';
   const invitingConnect = !connectorPromptDone();
+  const showPushes = !invitingConnect || state.demoPushesOpen;
   const intro = invitingConnect ? `${hello}先把要用的接上吧。` : `${hello}${thingsLine}`;
 
   const researchBadge = '<span class="push-research-mark">Research</span>';
@@ -1490,9 +1493,10 @@ function renderChatPushes() {
     </article>
   `).join('');
 
+  const pushesHtml = showPushes ? `${statusHtml}${researchHtml}${decisionHtml}${briefHtml}` : '';
   box.innerHTML = invitingConnect
-    ? `<p class="push-intro">${intro}</p>${connectHtml}<p class="push-intro">${thingsLine}</p>${statusHtml}${researchHtml}${decisionHtml}${briefHtml}`
-    : `<p class="push-intro">${intro}</p>${statusHtml}${researchHtml}${decisionHtml}${briefHtml}`;
+    ? `<p class="push-intro">${intro}</p>${connectHtml}${showPushes ? `<p class="push-intro">${thingsLine}</p>` : ''}${pushesHtml}`
+    : `<p class="push-intro">${intro}</p>${pushesHtml}`;
 
   box.querySelectorAll('[data-onboard-conn]').forEach(input => {
     input.addEventListener('change', () => {
@@ -5033,6 +5037,7 @@ function deleteAccount() {
   }
   clearGreetingName();
   clearConnectorPrompt();
+  state.demoPushesOpen = false;
   clearLogin();
   document.getElementById('welcomeGate')?.classList.remove('hidden');
   document.getElementById('phoneFrame')?.classList.remove('record-detail-open');
@@ -5328,8 +5333,9 @@ function initEvents() {
   });
 
   document.getElementById('demoConnectorSync').addEventListener('click', () => {
+    state.demoPushesOpen = true;
     switchTab('chat');
-    showToast('主动推送在对话最上面');
+    showToast('这几件在对话最上面');
   });
 
   // 机构 / 投顾合规：档案切换、沟通纪要、导出与留痕筛选
@@ -5353,9 +5359,9 @@ function initEvents() {
   });
 
   document.getElementById('demoRecord').addEventListener('click', () => {
-    switchClient('c-chen');
+    if (state.activeClientId !== 'self') switchClient('self');
     switchTab('chat');
-    openCommunicationRecordSheet('c-chen');
+    openCommunicationRecordSheet(null);
   });
 
   document.getElementById('demoAdvisor').addEventListener('click', () => {
