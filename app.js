@@ -5352,6 +5352,12 @@ function initEvents() {
     });
   });
 
+  document.getElementById('demoRecord').addEventListener('click', () => {
+    switchClient('c-chen');
+    switchTab('chat');
+    openCommunicationRecordSheet('c-chen');
+  });
+
   document.getElementById('demoAdvisor').addEventListener('click', () => {
     if (state.activeClientId === 'self') switchClient('c-chen');
     switchTab('clients');
