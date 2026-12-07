@@ -127,6 +127,21 @@ const state = {
 
   tasks: [
     {
+      id: 't-meeting',
+      type: '会议联动提醒',
+      title: '今天 15:00 家庭资产配置沟通会',
+      status: 'running',
+      frequency: '这场会开始前',
+      condition: '日历和 Zoom 里这场会快开始时，整理会上要核对的事',
+      pausePolicy: '只把清单推到对话，不改你的安排',
+      pauseReason: '',
+      nextCheck: '今天 15:00 开始',
+      progress: null,
+      logs: [
+        { time: '今天 14:20', level: 'sage', text: '从日历和 Zoom 读到这场会，会前要核对的三件事已推到对话。' }
+      ]
+    },
+    {
       id: 't-tencent',
       type: '持仓跟踪 · 财报盯守',
       title: '腾讯控股(00700) 持仓异动与财报盯守',
@@ -251,6 +266,7 @@ const state = {
         condition: '自动核对本次会议确定的调仓与储蓄调整是否执行',
         pausePolicy: '关键资金调整前暂停推送确认'
       },
+      relatedTaskId: 't-meeting',
       converted: false
     },
     {
@@ -269,6 +285,7 @@ const state = {
         '12 月 15 日的定投，我建议先按原来的金额。'
       ],
       taskPreset: null,
+      relatedTaskId: 't-review',
       converted: false
     },
     {
@@ -2648,7 +2665,7 @@ function openNewTaskSheet() {
         <button type="button" class="btn-outline-sm" data-tpl="每季度末推送家庭资产配置复盘简报，追踪 120 万购房首付进度">📊 季度资产复盘</button>
       </div>
     </div>
-    <button class="primary-pill-btn" id="btnSubmitNewTask" style="width:100%;padding:11px;font-size:13.5px">创建并开启守护</button>
+    <button class="primary-pill-btn" id="btnSubmitNewTask" style="width:100%;padding:11px;font-size:13.5px">创建任务</button>
   `;
   openSheet('新建任务', html);
   const clarifications = {};
