@@ -33,10 +33,19 @@ const state = {
     }
   ],
   knowledgeSearch: '',
-  knowledgeFolder: 'all',
+  knowledgeSearchOpen: false,
+  knowledgeFolder: 'invest',
+  knowledgeScreen: 'home',
+  knowledgeSourceConnected: { notion: true, drive: false, plaud: true },
+  knowledgeConnectExpanded: false,
   knowledgePreviewId: null,
-  knowledgeHintOpen: true,
-  knowledgeLinks: { notion: [], drive: [] },
+  researchReadingId: null,
+  researchPlanMsgId: null,
+  knowledgeTopicId: '',
+  knowledgeTopicDismissed: [],
+  knowledgeCustomSpaces: [],
+  knowledgeLinks: { notion: 'notion-invest', drive: '', plaud: 'plaud-work' },
+  knowledgeSkipped: { notion: [], drive: [], plaud: [] },
   knowledgeLibrary: [
     {
       id: 'kb-nvda-report',
@@ -364,12 +373,14 @@ const state = {
     {
       id: 'rs-bond',
       status: 'running',
+      subject: '这笔浮盈放同业存单，还是 1 到 3 年国开债',
       line: '同业存单和 1 到 3 年国开债，哪个更适合放这批浮盈，我还在对。写好了再告诉你。'
     },
     {
       id: 'rs-pension',
       status: 'needs_confirm',
-      title: '你在网页上问的「养老金每年 1.2 万，要不要配一点权益」，研究计划我收好了。只看你已经在缴的账户，不新开产品，权益不超过两成。可以按这个开始。',
+      subject: '养老金每年 1.2 万，要不要配一点权益',
+      detail: '研究计划收好了。只看你已经在缴的账户，不新开产品，权益不超过两成。',
       plans: [
         '范围只包括你现在的养老金账户。',
         '权益比例我先按不超过两成来写。',
@@ -380,7 +391,15 @@ const state = {
     {
       id: 'rs-edu',
       status: 'done',
-      title: '你在网页上问的「子女教育金这十五年，沪深300和中证红利哪个更稳」，我写完了。更稳的是红利。回撤小一截，长期少赚一截。教育金这笔我建议以红利为主。',
+      subject: '子女教育金这十五年，沪深300和中证红利哪个更稳',
+      summary: '更稳的是红利，教育金这笔以红利为主。',
+      detail: '更稳的是红利。回撤小一截，长期少赚一截。教育金这笔我建议以红利为主。',
+      sections: [
+        { label: '结论', text: '更稳的是中证红利。教育金要的是十五年里少挨大回撤，不是每年多赚一个点。' },
+        { label: '回撤', text: '用过去十五年的年度数据比，红利的最大回撤大约少 6 个点。沪深300在差的年份跌得更深。教育金如果正好用在那些年，补上缺口会更难。' },
+        { label: '收益', text: '十五年算下来，沪深300一年大约多 1 个点。多出来的这一点，换不回那 6 个点的回撤。红利少赚的部分，主要少在暴涨的年份。' },
+        { label: '和你的目标', text: '教育金目标是 60 万。这笔钱期限长，用途是定死的。稳比多赚这一点更要紧，所以建议以红利为主，沪深300只留一小部分，用来接着参加上涨。' }
+      ],
       plans: [
         '红利的最大回撤大约少 6 个点。',
         '十五年算下来，沪深300一年大约多 1 个点。',
@@ -475,8 +494,8 @@ const state = {
   connectors: [
     {
       id: 'conn-calendar',
-      name: '日历（Apple / Google）',
-      icon: '📅',
+      name: 'Google 日历',
+      icon: '<span class="connector-logo-mark" style="background:#1a73e8;color:#fff">G</span>',
       connected: true,
       desc: '读取财务沟通日程、还款与存款到期日，支持将任务提醒双向同步至日历。',
       summary: '已同步本周 6 条日程 · 识别到「今天 15:00 家庭资产配置沟通会」与「12/05 房贷扣款日」',
@@ -488,8 +507,8 @@ const state = {
     },
     {
       id: 'conn-zoom',
-      name: 'Zoom 会议',
-      icon: '🎥',
+      name: 'Zoom',
+      icon: '<span class="connector-logo-mark" style="background:#2d8cff;color:#fff">Z</span>',
       connected: true,
       desc: '关联家庭财务会、投顾沟通与线上路演，会前自动准备资料，会后提炼关键决策。',
       summary: '已关联 2 场近期会议 · 即将开始：15:00《家庭资产配置沟通会》',
@@ -501,10 +520,10 @@ const state = {
     },
     {
       id: 'conn-broker',
-      name: '持仓与账户只读聚合',
-      icon: '🏦',
+      name: 'Interactive Brokers',
+      icon: '<span class="connector-logo-mark" style="background:#d92128;color:#fff">IB</span>',
       connected: true,
-      desc: '仅以只读方式同步持仓比例与还款卡余额，支撑异动盯守与还款余额预警（无法交易）。',
+      desc: '只读同步持仓比例与账户余额，支撑异动盯守与还款余额预警，不能交易。',
       summary: '已连接 2 个证券账户 + 1 张还款储蓄卡 · 实时只读保护',
       lastSync: '刚刚同步',
       perms: [
@@ -514,8 +533,8 @@ const state = {
     },
     {
       id: 'conn-mail',
-      name: '账单与研报邮箱（Gmail）',
-      icon: '✉️',
+      name: 'Gmail',
+      icon: '<span class="connector-logo-mark" style="background:#ea4335;color:#fff">M</span>',
       connected: false,
       desc: '授权后可自动识别信用卡电子账单、券商交割单与订阅研报，减少手动录入。',
       summary: '未开启授权 · 开启后仅扫描发件人为银行/券商的账单邮件',
@@ -526,9 +545,22 @@ const state = {
       ]
     },
     {
+      id: 'conn-plaid',
+      name: 'Plaid',
+      icon: '<img src="assets/plaid-logo.svg" alt="" />',
+      connected: false,
+      desc: '只读连接证券与银行账户，用于持仓异动和还款提醒。不能交易。',
+      summary: '未开启授权 · 开启后只读同步账户与持仓',
+      lastSync: '尚未同步',
+      perms: [
+        { key: 'readHoldings', label: '读取持仓集中度与涨跌异动', enabled: true },
+        { key: 'readBalance', label: '还款日前校验活期余额是否充足', enabled: true }
+      ]
+    },
+    {
       id: 'conn-notion',
-      name: 'Notion 投资笔记库',
-      icon: '📝',
+      name: 'Notion',
+      icon: '<img src="assets/notion-logo.svg" alt="" />',
       connected: false,
       desc: '双向同步你的周度复盘简报与盈亏复盘笔记，打造长期可检索的个人投资档案。',
       summary: '未开启授权 · 支持单向备份或双向记忆同步',
@@ -844,6 +876,8 @@ const COMPOSER_PLACEHOLDER = '发消息...';
 const NAME_PLACEHOLDER = '告诉我怎么称呼你';
 const CONNECTOR_PROMPT_KEY = 'lumi-connector-prompt-v1';
 const LOGIN_KEY = 'lumi-login-v1';
+const SHARE_ACCESS_KEY = 'lumi-share-access-v1';
+const SHARE_ACCESS_CODE = '0000';
 let greetingNameMemory = '';
 let connectorPromptMemory = '';
 let loginMemory = '';
@@ -875,6 +909,7 @@ function captureDemoSnapshot() {
       personalCommunications: state.personalCommunications,
       knowledgeLibrary: state.knowledgeLibrary,
       knowledgePending: state.knowledgePending,
+      knowledgeCustomSpaces: state.knowledgeCustomSpaces || [],
       activeClientId: 'self',
       activeSessionId: 'sess-main',
       memorySubTab: 'knowledge',
@@ -910,11 +945,20 @@ function restoreDemoSnapshot() {
   state.personalCommunications = snap.personalCommunications || [];
   state.knowledgeLibrary = snap.knowledgeLibrary || [];
   state.knowledgePending = snap.knowledgePending || [];
+  state.knowledgeCustomSpaces = snap.knowledgeCustomSpaces || [];
   state.knowledgeSearch = '';
-  state.knowledgeFolder = 'all';
+  state.knowledgeSearchOpen = false;
+  state.knowledgeFolder = 'invest';
+  state.knowledgeScreen = 'home';
   state.knowledgePreviewId = null;
-  state.knowledgeHintOpen = true;
-  state.knowledgeLinks = { notion: [], drive: [] };
+  state.researchReadingId = null;
+  state.researchPlanMsgId = null;
+  state.knowledgeConnectExpanded = false;
+  state.knowledgeSourceConnected = { notion: true, drive: false, plaud: true };
+  state.knowledgeTopicId = '';
+  state.knowledgeTopicDismissed = [];
+  state.knowledgeLinks = { notion: 'notion-invest', drive: '', plaud: 'plaud-work' };
+  state.knowledgeSkipped = { notion: [], drive: [], plaud: [] };
   state.activeClientId = 'self';
   state.memories = snap.memories;
   state.audit = snap.audit;
@@ -1304,10 +1348,11 @@ function settleWatch(taskId, action) {
 
 function recordPushChoice(rec, useful) {
   const label = useful ? '有用' : '没用';
-  const short = rec.title.length > 22 ? `${rec.title.slice(0, 22)}…` : rec.title;
+  const name = rec.title || rec.subject || '这条准备';
+  const short = name.length > 22 ? `${name.slice(0, 22)}…` : name;
   const content = useful
-    ? `你把这条准备标成有用：「${rec.title}」。以后同类会多告诉你。`
-    : `你把这条准备标成没用：「${rec.title}」。跟踪规则不动，以后同类会少出现。`;
+    ? `你把这条准备标成有用：「${name}」。以后同类会多告诉你。`
+    : `你把这条准备标成没用：「${name}」。跟踪规则不动，以后同类会少出现。`;
   const self = state.clients.find(c => c.id === 'self') || state.clients[0];
   self.memories.unshift({
     id: `mem-${Date.now()}`,
@@ -1323,7 +1368,7 @@ function recordPushChoice(rec, useful) {
       action: '新增',
       operator: '我本人',
       before: '',
-      after: `${label}：${rec.title}`
+      after: `${label}：${name}`
     }]
   });
   self.audit.unshift({
@@ -1331,7 +1376,7 @@ function recordPushChoice(rec, useful) {
     time: `今天 ${nowTimeStr()}`,
     type: '决策',
     title: `推送反馈 · ${label}`,
-    detail: rec.title,
+    detail: name,
     operator: '我本人',
     basis: '依据：你在主动推送上点了有用或没用'
   });
@@ -1347,6 +1392,315 @@ function pushMark(kind) {
   const labels = { calendar: '日历', mail: '邮件', meeting: '会议' };
   if (!labels[kind]) return '';
   return `<div class="push-kicker">${icons[kind]}<span>${labels[kind]}</span></div>`;
+}
+
+function researchStatusLabel(session) {
+  if (session.status === 'running') return '还在查';
+  if (session.status === 'needs_confirm') return '待你确认';
+  if (session.status === 'done') return '已写好';
+  return '';
+}
+
+function startResearchSession(session) {
+  if (!session || session.status !== 'needs_confirm') return;
+  session.status = 'running';
+  session.line = session.runningLine || '我按你确认的范围开始查了，写好了再告诉你。';
+  showToast('我按这个范围开始查，写好了告诉你');
+  renderAll();
+}
+
+function skipResearchSession(session) {
+  if (!session || session.status !== 'needs_confirm') return;
+  session.status = 'dismissed';
+  showToast('这次先不开始');
+  renderAll();
+}
+
+function chooseResearchSession(session, useful) {
+  if (!session || session.choice) return;
+  if (useful) session.useful = true;
+  else session.dismissed = true;
+  recordPushChoice(session, useful);
+  showToast('已记入你的选择');
+  renderAll();
+  if (document.getElementById('page-research')?.classList.contains('active')) renderResearchPage();
+}
+
+function findResearchPlanMessage(id) {
+  const session = getActiveSession();
+  return session?.messages.find(item => item.id === id && item.card?.type === 'research_plan') || null;
+}
+
+function researchPlanPreview(card) {
+  const assumptions = planAssumptionItems(card);
+  const rise = assumptions.find(item => item.id === 'rise');
+  const pass = assumptions.find(item => item.id === 'pass');
+  if (rise && pass) {
+    const riseLine = rise.value.startsWith('按')
+      ? `电价涨幅${rise.value}。`
+      : `电价涨幅按${rise.value}。`;
+    const passLine = `上涨的电费${pass.value}。`;
+    return {
+      detail: card.objective || card.subject,
+      plans: [
+        '期限是 2027 到 2028 年，只看美国数据中心的直接电费。',
+        riseLine,
+        passLine
+      ]
+    };
+  }
+  return {
+    detail: card.detail || card.objective || '',
+    plans: [...(card.scope || []), ...(card.plans || [])].filter(Boolean).slice(0, 3)
+  };
+}
+
+function planAssumptionItems(card) {
+  let items = [];
+  if (card.assumptions?.length) items = card.assumptions;
+  else if (card.assumption) {
+    if (!card.assumption.id) card.assumption.id = 'assumption';
+    items = [card.assumption];
+  }
+  return items.filter(item => item.id !== 'lang' && item.label !== '输出语言');
+}
+
+function setPlanPath(card, path, value) {
+  const parts = path.split('.');
+  if (parts[0] === 'subject') {
+    card.subject = value;
+    return;
+  }
+  if (parts[0] === 'objective') {
+    card.objective = value;
+    return;
+  }
+  if (parts[0] === 'scope') {
+    card.scope[Number(parts[1])] = value;
+    return;
+  }
+  if (parts[0] === 'steps' && parts.length === 2) {
+    card.steps[Number(parts[1])] = value;
+    return;
+  }
+  const section = card.sections?.[Number(parts[1])];
+  if (!section) return;
+  if (parts[2] === 'paragraphs') section.paragraphs[Number(parts[3])] = value;
+  if (parts[2] === 'steps') section.steps[Number(parts[3])] = value;
+  if (parts[2] === 'note') section.note = value;
+}
+
+function planEditable(path, value, extraClass) {
+  const text = value || '';
+  const rows = Math.min(8, Math.max(2, Math.ceil(text.length / 18)));
+  return `<textarea class="field-textarea research-edit ${extraClass || ''}" data-plan-path="${escapeHtml(path)}" rows="${rows}">${escapeHtml(text)}</textarea>`;
+}
+
+function renderPlanAssumption(item, card) {
+  if (card.editingId === item.id) {
+    return `<div class="research-options">${item.options.map(option => `
+      <button type="button" class="research-option ${option === item.value ? 'selected' : ''}" data-plan-field="${escapeHtml(item.id)}" data-plan-option="${escapeHtml(option)}">
+        <span>${escapeHtml(option)}</span>
+      </button>`).join('')}</div>`;
+  }
+  return `<button type="button" class="research-assumption" data-plan-edit="${escapeHtml(item.id)}">
+    <span>${escapeHtml(item.label)}</span><strong>${escapeHtml(item.value)}</strong>
+  </button>`;
+}
+
+function renderPlanSections(card) {
+  if (card.sections?.length) {
+    return card.sections.map((section, index) => {
+      const paragraphs = (section.paragraphs || []).map((line, lineIndex) => (
+        card.editing
+          ? planEditable(`sections.${index}.paragraphs.${lineIndex}`, line)
+          : `<p>${escapeHtml(line)}</p>`
+      )).join('');
+      const steps = section.steps?.length
+        ? (card.editing
+          ? section.steps.map((line, lineIndex) => planEditable(`sections.${index}.steps.${lineIndex}`, line)).join('')
+          : `<ul class="push-points">${section.steps.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`)
+        : '';
+      const note = section.note
+        ? (card.editing ? planEditable(`sections.${index}.note`, section.note) : `<p>${escapeHtml(section.note)}</p>`)
+        : '';
+      return `<section class="research-page-section"><div class="record-detail-label">${escapeHtml(section.label)}</div>${paragraphs}${steps}${note}</section>`;
+    }).join('');
+  }
+  const scope = (card.scope || []).map((line, index) => (
+    card.editing ? planEditable(`scope.${index}`, line) : `<p>${escapeHtml(line)}</p>`
+  )).join('');
+  const steps = card.editing
+    ? (card.steps || []).map((line, index) => planEditable(`steps.${index}`, line)).join('')
+    : `<ul class="push-points">${(card.steps || []).map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`;
+  const objective = card.editing
+    ? planEditable('objective', card.objective || card.subject)
+    : `<p>${escapeHtml(card.objective || card.subject)}</p>`;
+  return `
+    <section class="research-page-section">
+      <div class="record-detail-label">要回答的问题</div>
+      ${objective}
+    </section>
+    <section class="research-page-section">
+      <div class="record-detail-label">范围</div>
+      ${scope}
+    </section>
+    <section class="research-page-section">
+      <div class="record-detail-label">怎么做</div>
+      ${steps}
+    </section>`;
+}
+
+function renderResearchPlanPage() {
+  const msg = findResearchPlanMessage(state.researchPlanMsgId);
+  const body = document.getElementById('researchPageBody');
+  const title = document.getElementById('researchPageTitle');
+  if (!msg || !body) return;
+  if (title) title.textContent = '研究计划';
+  const card = msg.card;
+  const scrollTop = body.scrollTop;
+  const assumptions = planAssumptionItems(card).map(item => renderPlanAssumption(item, card)).join('');
+  const assumptionBlock = assumptions
+    ? `<section class="research-page-section"><div class="record-detail-label">${card.sections ? '可以改的几项' : '先按这些假设'}</div>${assumptions}</section>`
+    : '';
+  const actions = card.status === 'started'
+    ? '<p class="kb-inline-note">已经按这个计划开始查了。</p>'
+    : `<div class="card-btn-row">
+         <button type="button" class="btn-outline-sm" id="btnPlanModify">${card.editing ? '改好了' : '改一下'}</button>
+         <button type="button" class="btn-solid-sm" id="btnPlanStart">按这个开始</button>
+       </div>`;
+  const heading = card.editing
+    ? planEditable('subject', card.subject, 'research-edit-title')
+    : `<h2 class="record-page-title">${escapeHtml(card.subject)}</h2>`;
+  body.innerHTML = `
+    ${heading}
+    ${renderPlanSections(card)}
+    ${assumptionBlock}
+  `;
+  body.scrollTop = scrollTop;
+  const dock = document.getElementById('researchPageActions');
+  if (dock) dock.innerHTML = actions;
+  body.querySelectorAll('[data-plan-path]').forEach(field => {
+    field.addEventListener('input', () => setPlanPath(card, field.dataset.planPath, field.value));
+  });
+  document.getElementById('btnPlanModify')?.addEventListener('click', () => {
+    card.editing = !card.editing;
+    if (!card.editing) card.editingId = '';
+    renderResearchPlanPage();
+  });
+  document.getElementById('btnPlanStart')?.addEventListener('click', () => startResearchPlan(msg));
+  body.querySelectorAll('[data-plan-edit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      card.editingId = btn.dataset.planEdit;
+      renderResearchPlanPage();
+    });
+  });
+  body.querySelectorAll('[data-plan-option]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = planAssumptionItems(card).find(entry => entry.id === btn.dataset.planField) || card.assumption;
+      if (item) item.value = btn.dataset.planOption;
+      card.editingId = '';
+      renderResearchPlanPage();
+    });
+  });
+}
+
+function openResearchPlanPage(messageId) {
+  if (!findResearchPlanMessage(messageId)) return;
+  state.researchPlanMsgId = messageId;
+  state.researchReadingId = null;
+  state.recordReturnTab = 'chat';
+  renderResearchPlanPage();
+  const researchBody = document.getElementById('researchPageBody');
+  if (researchBody) researchBody.scrollTop = 0;
+  document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+  document.getElementById('page-research').classList.add('active');
+  document.getElementById('phoneFrame').classList.add('record-detail-open');
+  document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+}
+
+function startResearchPlan(msg) {
+  if (!msg?.card || msg.card.status !== 'pending') return;
+  msg.card.status = 'started';
+  msg.card.editing = false;
+  msg.card.editingId = '';
+  const assumptions = planAssumptionItems(msg.card).map(item => `${item.label}：${item.value}`);
+  state.researchSessions.unshift({
+    id: `rs-${Date.now()}`,
+    status: 'running',
+    subject: msg.card.subject,
+    line: '我按你确认的范围开始查了，写好了告诉你。',
+    plans: [...(msg.card.scope || []), ...assumptions].filter(Boolean)
+  });
+  getActiveSession().messages.push({
+    id: `a-${Date.now()}`,
+    role: 'assistant',
+    time: nowTimeStr(),
+    text: '我按这个范围开始查，写好了告诉你。'
+  });
+  closeResearchPage();
+}
+
+function renderResearchPage() {
+  if (state.researchPlanMsgId) {
+    renderResearchPlanPage();
+    return;
+  }
+  const title = document.getElementById('researchPageTitle');
+  if (title) title.textContent = '研究结果';
+  const session = (state.researchSessions || []).find(item => item.id === state.researchReadingId);
+  const body = document.getElementById('researchPageBody');
+  if (!session || !body) return;
+  const sections = (session.sections || []).map(section => `
+    <section class="research-page-section">
+      <div class="record-detail-label">${escapeHtml(section.label)}</div>
+      <p>${escapeHtml(section.text)}</p>
+    </section>
+  `).join('');
+  const points = session.plans?.length
+    ? `<ul class="push-points">${session.plans.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+    : '';
+  const actions = session.choice
+    ? `<p class="kb-inline-note">${session.choice === 'useful' ? '已记下，你觉得有用。' : '已记下，以后同类会少出现。'}</p>`
+    : `<div class="card-btn-row">
+         <button type="button" class="btn-solid-sm" id="btnResearchUseful">有用</button>
+         <button type="button" class="btn-outline-sm" id="btnResearchUseless">没用</button>
+       </div>
+       <p class="kb-inline-note">看完再选就行。</p>`;
+  body.innerHTML = `
+    <h2 class="record-page-title">${escapeHtml(session.subject || '这项研究')}</h2>
+    <p class="research-page-lead">${escapeHtml(session.summary || session.detail || '')}</p>
+    ${sections}
+    ${points}
+  `;
+  const dock = document.getElementById('researchPageActions');
+  if (dock) dock.innerHTML = actions;
+  document.getElementById('btnResearchUseful')?.addEventListener('click', () => chooseResearchSession(session, true));
+  document.getElementById('btnResearchUseless')?.addEventListener('click', () => chooseResearchSession(session, false));
+}
+
+function openResearchPage(id) {
+  const session = (state.researchSessions || []).find(item => item.id === id);
+  if (!session || session.status !== 'done') return;
+  state.researchReadingId = id;
+  state.researchPlanMsgId = null;
+  state.recordReturnTab = 'chat';
+  renderResearchPage();
+  const researchBody = document.getElementById('researchPageBody');
+  if (researchBody) researchBody.scrollTop = 0;
+  document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+  document.getElementById('page-research').classList.add('active');
+  document.getElementById('phoneFrame').classList.add('record-detail-open');
+  document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+}
+
+function closeResearchPage() {
+  state.researchReadingId = null;
+  state.researchPlanMsgId = null;
+  const dock = document.getElementById('researchPageActions');
+  if (dock) dock.innerHTML = '';
+  document.getElementById('phoneFrame')?.classList.remove('record-detail-open');
+  switchTab(state.recordReturnTab || 'chat');
 }
 
 function renderChatPushes() {
@@ -1378,12 +1732,14 @@ function renderChatPushes() {
   const connectIcons = {
     calendar: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M38 8H10a4 4 0 0 0-4 4v28a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V12a4 4 0 0 0-4-4z"/><path fill="#fff" d="M10 18h28v18H10z"/><path fill="#1967D2" d="M16 6h4v6h-4zm12 0h4v6h-4z"/><text x="24" y="32" text-anchor="middle" font-size="13" font-weight="700" fill="#4285F4" font-family="Arial,sans-serif">31</text></svg>',
     mail: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M6 14v20a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V14L24 28z"/><path fill="#34A853" d="M42 14 24 28 6 14l6-6h24z"/><path fill="#FBBC04" d="M6 34V14l8 8z"/><path fill="#EA4335" d="M42 34V14l-8 8z"/></svg>',
-    meeting: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2D8CFF"/><path fill="#fff" d="M13 18.2A2.2 2.2 0 0 1 15.2 16h11.1a2.2 2.2 0 0 1 2.2 2.2v11.6a2.2 2.2 0 0 1-2.2 2.2H15.2A2.2 2.2 0 0 1 13 29.8V18.2z"/><path fill="#fff" d="M30.2 21.2 36 17.6v12.8l-5.8-3.6v-5.6z"/></svg>'
+    meeting: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2D8CFF"/><path fill="#fff" d="M13 18.2A2.2 2.2 0 0 1 15.2 16h11.1a2.2 2.2 0 0 1 2.2 2.2v11.6a2.2 2.2 0 0 1-2.2 2.2H15.2A2.2 2.2 0 0 1 13 29.8V18.2z"/><path fill="#fff" d="M30.2 21.2 36 17.6v12.8l-5.8-3.6v-5.6z"/></svg>',
+    plaid: '<img src="assets/plaid-logo.svg" alt="" />'
   };
   const connectOffer = [
     { id: 'conn-calendar', title: '谷歌日历', desc: '日程、还款日和到期提醒', icon: 'calendar' },
     { id: 'conn-zoom', title: 'Zoom', desc: '会议议程。录音转写会先告诉你', icon: 'meeting' },
-    { id: 'conn-mail', title: '谷歌邮箱', desc: '会前邮件和需要跟进的来信', icon: 'mail' }
+    { id: 'conn-mail', title: '谷歌邮箱', desc: '会前邮件和需要跟进的来信', icon: 'mail' },
+    { id: 'conn-plaid', title: 'Plaid', desc: '证券与银行账户只读。不能交易', icon: 'plaid' }
   ];
   const connectHtml = connectorPromptDone() ? '' : `
     <article class="push-card">
@@ -1435,50 +1791,43 @@ function renderChatPushes() {
   const intro = invitingConnect ? `${hello}先把要用的接上吧。` : `${hello}${thingsLine}`;
 
   const researchBadge = '<span class="push-research-mark">Research</span>';
-  const statusHtml = researchRunning.map(s => `
-    <article class="push-card push-card-research">
-      ${researchBadge}
-      <p class="push-lead">${escapeHtml(s.line)}</p>
-    </article>
-  `).join('');
-
-  const researchHtml = researchCards.map(s => {
-    const points = s.plans?.length
-      ? `<ul class="push-points">${s.plans.map(p => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`
+  const researchSummary = session => {
+    const body = session.status === 'running'
+      ? (session.line || '')
+      : (session.detail || session.line || '');
+    const points = session.plans?.length
+      ? `<ul class="push-points">${session.plans.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
       : '';
-    if (s.status === 'needs_confirm') {
+    if (session.status === 'done') {
       return `
         <article class="push-card push-card-research">
-          ${researchBadge}
-          <p class="push-lead">${escapeHtml(s.title)}</p>
-          ${points}
-          <div class="push-actions">
-            <button type="button" class="btn-solid-sm" data-research-start="${s.id}">按这个开始</button>
-            <button type="button" class="btn-outline-sm" data-research-skip="${s.id}">这次先不查</button>
-            <button type="button" class="push-web" data-research-web="${s.id}">到网页改范围</button>
-          </div>
+          <button type="button" class="research-plan-open" data-research-read="${session.id}">
+            ${researchBadge}
+            <p class="push-lead">${escapeHtml(session.subject || '这项研究')}</p>
+            <p class="push-research-body">${escapeHtml(session.summary || session.detail || '')}</p>
+            <span class="push-research-meta">查看全文 ›</span>
+          </button>
         </article>
       `;
     }
+    const actions = session.status === 'needs_confirm'
+      ? `<div class="push-actions">
+           <button type="button" class="btn-solid-sm" data-research-start="${session.id}">按这个开始</button>
+           <button type="button" class="btn-outline-sm" data-research-skip="${session.id}">这次先不开始</button>
+         </div>`
+      : `<span class="push-research-meta">${researchStatusLabel(session)}</span>`;
     return `
       <article class="push-card push-card-research">
         ${researchBadge}
-        <p class="push-lead">${escapeHtml(s.title)}</p>
+        <p class="push-lead">${escapeHtml(session.subject || '这项研究')}</p>
+        ${body ? `<p class="push-research-body">${escapeHtml(body)}</p>` : ''}
         ${points}
-        <div class="push-actions">
-          <button type="button" class="push-vote" data-research-useful="${s.id}" aria-label="有用">
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 21h4V9H2v12zm20-11a2 2 0 0 0-2-2h-6.31l.95-4.57.03-.32a1.5 1.5 0 0 0-.44-1.06L13.17 1 7.59 6.59A2 2 0 0 0 7 8v11a2 2 0 0 0 2 2h9a2 2 0 0 0 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
-            <span>有用</span>
-          </button>
-          <button type="button" class="push-vote" data-research-useless="${s.id}" aria-label="没用">
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22 3h-4v12h4V3zM2 13a2 2 0 0 0 2 2h6.31l-.95 4.57-.03.32c-.05.36.08.73.35 1l1.06 1.06 5.58-5.59A2 2 0 0 0 17 16V5a2 2 0 0 0-2-2H6a2 2 0 0 0-1.84 1.22L1.14 11.27A2 2 0 0 0 1 12v2z"/></svg>
-            <span>没用</span>
-          </button>
-          <button type="button" class="push-web" data-research-web="${s.id}">全文在网页看</button>
-        </div>
+        ${actions}
       </article>
     `;
-  }).join('');
+  };
+  const statusHtml = researchRunning.map(researchSummary).join('');
+  const researchHtml = researchCards.map(researchSummary).join('');
 
   const decisionHtml = decisions.map(t => `
     <article class="push-card">
@@ -1524,6 +1873,9 @@ function renderChatPushes() {
       if (conn.connected && conn.id === 'conn-mail') {
         conn.summary = '已连接邮箱 · 会前邮件和需要跟进的来信';
       }
+      if (conn.connected && conn.id === 'conn-plaid') {
+        conn.summary = '已连接 Plaid · 证券与银行账户只读';
+      }
       const label = connectOffer.find(item => item.id === conn.id)?.title || conn.name;
       logAudit('授权', `${conn.connected ? '开启' : '断开'}「${conn.name}」数据授权`, conn.connected ? '已允许读取，可随时断开' : '已停止同步，后续建议将排除该来源', '依据：首次进入时的连接开关');
       showToast(conn.connected ? `已连上${label}` : `已断开${label}`);
@@ -1532,50 +1884,16 @@ function renderChatPushes() {
 
   box.querySelectorAll('[data-research-start]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const session = (state.researchSessions || []).find(item => item.id === btn.dataset.researchStart);
-      if (!session || session.status !== 'needs_confirm') return;
-      session.status = 'running';
-      session.line = session.runningLine || '我按你确认的范围开始查了，写好了再告诉你。';
-      showToast('我按这个范围开始查，写好了告诉你');
-      renderAll();
+      startResearchSession((state.researchSessions || []).find(item => item.id === btn.dataset.researchStart));
     });
   });
   box.querySelectorAll('[data-research-skip]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const session = (state.researchSessions || []).find(item => item.id === btn.dataset.researchSkip);
-      if (!session || session.status !== 'needs_confirm') return;
-      session.status = 'dismissed';
-      showToast('这次先不查');
-      renderAll();
+      skipResearchSession((state.researchSessions || []).find(item => item.id === btn.dataset.researchSkip));
     });
   });
-  box.querySelectorAll('[data-research-web]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const session = (state.researchSessions || []).find(item => item.id === btn.dataset.researchWeb);
-      showToast(session && session.status === 'done'
-        ? '完整回答在网页上，这里只留这几句'
-        : '计划和范围在网页上，这里只留这一句');
-    });
-  });
-  box.querySelectorAll('[data-research-useful]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const session = (state.researchSessions || []).find(item => item.id === btn.dataset.researchUseful);
-      if (!session || session.choice) return;
-      session.useful = true;
-      recordPushChoice(session, true);
-      showToast('已记入你的选择');
-      renderAll();
-    });
-  });
-  box.querySelectorAll('[data-research-useless]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const session = (state.researchSessions || []).find(item => item.id === btn.dataset.researchUseless);
-      if (!session || session.choice) return;
-      session.dismissed = true;
-      recordPushChoice(session, false);
-      showToast('已记入你的选择');
-      renderAll();
-    });
+  box.querySelectorAll('[data-research-read]').forEach(btn => {
+    btn.addEventListener('click', () => openResearchPage(btn.dataset.researchRead));
   });
 
   box.querySelectorAll('[data-push-continue]').forEach(btn => {
@@ -1833,6 +2151,88 @@ function renderRichCard(msg) {
     `;
   }
 
+  if (c.type === 'research_question') {
+    const total = c.questions.length;
+    if (c.status === 'confirmed') {
+      const rows = c.questions.map(question => {
+        const answer = c.answers?.[question.id];
+        return `<div class="rich-card-desc"><strong>${escapeHtml(question.planLabel)}</strong>　${escapeHtml(answer?.label || '你来判断')}</div>`;
+      }).join('');
+      return `
+        <div class="chat-rich-card">
+          <div class="rich-card-top">
+            <span class="rich-tag brand">问题澄清</span>
+            <span style="font-size:11px;color:var(--text-muted)">${total}/${total}</span>
+          </div>
+          <div class="rich-card-title">${escapeHtml(c.subject)}</div>
+          ${rows}
+        </div>`;
+    }
+    const question = c.questions[c.index] || c.questions[0];
+    const picked = c.picked || question.suggestedId;
+    const last = c.index >= total - 1;
+    if (c.status === 'editing') {
+      return `
+        <div class="chat-rich-card">
+          <div class="rich-card-top">
+            <span class="rich-tag brand">问题澄清</span>
+            <span style="font-size:11px;color:var(--text-muted)">${c.index + 1}/${total}</span>
+          </div>
+          <div class="rich-card-title">${escapeHtml(question.title)}</div>
+          <p class="rich-card-desc">你直接说这一题要改成什么。</p>
+          <div class="card-btn-row">
+            <button class="btn-outline-sm" data-research-skip="${msg.id}">跳过</button>
+          </div>
+        </div>`;
+    }
+    const options = question.options.map((option, index) => `
+      <button type="button" class="research-option ${option.id === picked ? 'selected' : ''}" data-research-pick="${msg.id}" data-option="${option.id}">
+        <span class="research-option-key">${String.fromCharCode(65 + index)}</span>
+        <span>${escapeHtml(option.label)}</span>
+      </button>
+    `).join('');
+    return `
+      <div class="chat-rich-card">
+        <div class="rich-card-top">
+          <span class="rich-tag brand">问题澄清</span>
+          <span style="font-size:11px;color:var(--text-muted)">${c.index + 1}/${total}</span>
+        </div>
+        <div class="rich-card-title">${escapeHtml(question.title)}</div>
+        <p class="rich-card-desc">建议：${escapeHtml(question.suggest)}</p>
+        <div class="research-options">${options}</div>
+        <div class="card-btn-row">
+          <button class="btn-solid-sm" data-research-next="${msg.id}">${last ? '就按这些' : '下一题'}</button>
+          <button class="btn-outline-sm" data-research-skip="${msg.id}">跳过</button>
+        </div>
+      </div>`;
+  }
+
+  if (c.type === 'research_plan') {
+    const preview = researchPlanPreview(c);
+    const points = preview.plans.length
+      ? `<ul class="push-points">${preview.plans.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+      : '';
+    const actions = c.status === 'started'
+      ? '<div class="push-actions"><button class="btn-solid-sm done" disabled>已开始查</button></div>'
+      : c.status === 'skipped'
+      ? '<div class="push-actions"><button class="btn-outline-sm done" disabled>这次先不开始</button></div>'
+      : `<div class="push-actions">
+           <button type="button" class="btn-solid-sm" data-research-plan="${msg.id}">按这个开始</button>
+           <button type="button" class="btn-outline-sm" data-research-plan-skip="${msg.id}">这次先不开始</button>
+         </div>`;
+    return `
+      <article class="push-card push-card-research">
+        <button type="button" class="research-plan-open" data-open-research-plan="${msg.id}">
+          <span class="push-research-mark">Research</span>
+          <p class="push-lead">${escapeHtml(c.subject)}</p>
+          ${preview.detail ? `<p class="push-research-body">${escapeHtml(preview.detail)}</p>` : ''}
+          ${points}
+          <span class="push-research-meta">查看计划 ›</span>
+        </button>
+        ${actions}
+      </article>`;
+  }
+
   if (c.type === 'create_client') {
     const rows = [
       ['称呼', c.name],
@@ -2074,6 +2474,62 @@ function bindChatCardEvents(container) {
     });
   });
 
+  container.querySelectorAll('[data-research-pick]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const msg = getActiveSession().messages.find(item => item.id === btn.dataset.researchPick);
+      if (!msg?.card || msg.card.status !== 'pending') return;
+      msg.card.picked = btn.dataset.option;
+      renderAll();
+    });
+  });
+  container.querySelectorAll('[data-research-next]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const session = getActiveSession();
+      const msg = session.messages.find(item => item.id === btn.dataset.researchNext);
+      if (!msg?.card || msg.card.status !== 'pending') return;
+      const question = msg.card.questions[msg.card.index];
+      const picked = msg.card.picked || question.suggestedId;
+      if (picked === 'e') {
+        msg.card.status = 'editing';
+        renderAll();
+        return;
+      }
+      advanceResearchQuestion(session, msg, false);
+    });
+  });
+  container.querySelectorAll('[data-research-skip]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const session = getActiveSession();
+      const msg = session.messages.find(item => item.id === btn.dataset.researchSkip);
+      if (!msg?.card || (msg.card.status !== 'pending' && msg.card.status !== 'editing')) return;
+      advanceResearchQuestion(session, msg, true);
+    });
+  });
+  container.querySelectorAll('[data-open-research-plan]').forEach(btn => {
+    btn.addEventListener('click', () => openResearchPlanPage(btn.dataset.openResearchPlan));
+  });
+  container.querySelectorAll('[data-research-plan]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const msg = getActiveSession().messages.find(item => item.id === btn.dataset.researchPlan);
+      startResearchPlan(msg);
+    });
+  });
+  container.querySelectorAll('[data-research-plan-skip]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const session = getActiveSession();
+      const msg = session.messages.find(item => item.id === btn.dataset.researchPlanSkip);
+      if (!msg?.card || msg.card.status !== 'pending') return;
+      msg.card.status = 'skipped';
+      session.messages.push({
+        id: `a-${Date.now()}`,
+        role: 'assistant',
+        time: nowTimeStr(),
+        text: '那这次先不开始。'
+      });
+      renderAll();
+    });
+  });
+
   container.querySelectorAll('[data-create-client]').forEach(btn => {
     btn.addEventListener('click', () => {
       const session = getActiveSession();
@@ -2237,10 +2693,21 @@ function handleUserChatSubmit(rawText) {
 
   setLumiThinking(true);
   setTimeout(() => {
+    const editingResearch = [...session.messages].reverse().find(item => item.card?.type === 'research_question' && item.card.status === 'editing');
+    if (editingResearch) {
+      applyResearchCustomAnswer(session, editingResearch, text);
+      setLumiThinking(false);
+      return;
+    }
     generateAssistantReply(text, session);
-    if (parseCreateClientIntent(text)) {
+    if (parseCreateClientIntent(text) || parseResearchQuestion(text)) {
       renderAll();
       setLumiThinking(false);
+      if (state.pendingResearchPlanId) {
+        const planId = state.pendingResearchPlanId;
+        state.pendingResearchPlanId = null;
+        openResearchPlanPage(planId);
+      }
       return;
     }
     const sessClient = getSessionClient();
@@ -2275,6 +2742,382 @@ function handleUserChatSubmit(rawText) {
     renderAll();
     setLumiThinking(false);
   }, getThinkingDelayMs());
+}
+
+function buildResearchQuestions(text, left, right, horizon) {
+  if (text.includes('定存')) {
+    return [
+      {
+        id: 'compare',
+        planLabel: '比较',
+        title: '这笔到期的钱，主要比较哪两种放法',
+        suggest: '货币基金和一年国债。你这句话里已经说了两边。',
+        suggestedId: 'a',
+        options: [
+          { id: 'a', label: '货币基金和一年国债' },
+          { id: 'b', label: '货币基金和短债基金' },
+          { id: 'c', label: '一年国债和两年国债' },
+          { id: 'd', label: '不确定，你来判断' },
+          { id: 'e', label: '我改一下' }
+        ]
+      },
+      {
+        id: 'horizon',
+        planLabel: '期限',
+        title: '要看到多远',
+        suggest: '两年内可能要用。这样写出来的结论，会优先留出用得上的钱。',
+        suggestedId: 'b',
+        options: [
+          { id: 'a', label: '到期后三个月内' },
+          { id: 'b', label: '两年内可能要用' },
+          { id: 'c', label: '可以放到三年以上' },
+          { id: 'd', label: '不确定，你来判断' },
+          { id: 'e', label: '我改一下' }
+        ]
+      },
+      {
+        id: 'depth',
+        planLabel: '结论',
+        title: '结论落到哪一步',
+        suggest: '只说到期后放哪边。先把选择说清，不展开新产品。',
+        suggestedId: 'a',
+        options: [
+          { id: 'a', label: '只说放哪边' },
+          { id: 'b', label: '把到期后怎么衔接也写上' },
+          { id: 'c', label: '连税和流动性一起比' },
+          { id: 'd', label: '不确定，你来判断' },
+          { id: 'e', label: '我改一下' }
+        ]
+      }
+    ];
+  }
+  const pair = `${left}和${right}`;
+  return [
+    {
+      id: 'compare',
+      planLabel: '比较',
+      title: '主要比较哪两边',
+      suggest: `${pair}。你这句话里已经说了这两边。`,
+      suggestedId: 'a',
+      options: [
+        { id: 'a', label: pair },
+        { id: 'b', label: `只看${left}` },
+        { id: 'c', label: `只看${right}` },
+        { id: 'd', label: '不确定，你来判断' },
+        { id: 'e', label: '我改一下' }
+      ]
+    },
+    {
+      id: 'horizon',
+      planLabel: '期限',
+      title: '要看到多远',
+      suggest: horizon ? `${horizon}。` : '先按你这句话里的期限来写。',
+      suggestedId: horizon ? 'b' : 'd',
+      options: [
+        { id: 'a', label: '就看眼前这一步' },
+        { id: 'b', label: horizon || '按你刚刚说的期限' },
+        { id: 'c', label: '把更长的期限也放进来' },
+        { id: 'd', label: '不确定，你来判断' },
+        { id: 'e', label: '我改一下' }
+      ]
+    },
+    {
+      id: 'depth',
+      planLabel: '结论',
+      title: '结论落到哪一步',
+      suggest: '只说两边哪个更合适。先把选择说清。',
+      suggestedId: 'a',
+      options: [
+        { id: 'a', label: '只说哪个更合适' },
+        { id: 'b', label: '把后面怎么做也写上' },
+        { id: 'c', label: '连风险和流动性一起比' },
+        { id: 'd', label: '不确定，你来判断' },
+        { id: 'e', label: '我改一下' }
+      ]
+    }
+  ];
+}
+
+function buildDatacenterQuestions() {
+  return [
+    {
+      id: 'rise',
+      planLabel: '电价涨幅',
+      title: '电价按什么涨幅来算',
+      suggest: '按 EIA、PJM 的证据来定。先不拍一个固定百分比。',
+      suggestedId: 'a',
+      options: [
+        { id: 'a', label: '按 EIA、PJM 的证据来定' },
+        { id: 'b', label: '每年涨 10%' },
+        { id: 'c', label: '每年涨 20%' },
+        { id: 'd', label: '不确定，你来判断' },
+        { id: 'e', label: '我改一下' }
+      ]
+    },
+    {
+      id: 'pass',
+      planLabel: '电价转嫁',
+      title: '上涨的电费，公司自己吃还是转给客户',
+      suggest: '先按转嫁为零。这样算出来的是偏高的上限。',
+      suggestedId: 'a',
+      options: [
+        { id: 'a', label: '先按转嫁为零' },
+        { id: 'b', label: '一半转嫁给客户' },
+        { id: 'c', label: '全部转嫁给客户' },
+        { id: 'd', label: '不确定，你来判断' },
+        { id: 'e', label: '我改一下' }
+      ]
+    },
+    {
+      id: 'depth',
+      planLabel: '结论',
+      title: '结论写到哪一步',
+      suggest: '排敏感度、扛压和估值。三家放到一起比。',
+      suggestedId: 'a',
+      options: [
+        { id: 'a', label: '排敏感度、扛压和估值' },
+        { id: 'b', label: '只排利润和现金流' },
+        { id: 'c', label: '只给电价涨幅和用电对冲' },
+        { id: 'd', label: '不确定，你来判断' },
+        { id: 'e', label: '我改一下' }
+      ]
+    }
+  ];
+}
+
+function applyDatacenterAnswers(plan, answers) {
+  const apply = (id, label) => {
+    if (!label || label === '你来判断') return;
+    const item = plan.assumptions.find(entry => entry.id === id);
+    if (!item) return;
+    item.value = label;
+    if (!item.options.includes(label)) item.options = [label, ...item.options];
+  };
+  apply('rise', answers.rise?.label);
+  apply('pass', answers.pass?.label);
+  const depth = answers.depth?.label;
+  if (!depth || depth === '你来判断' || depth === '排敏感度、扛压和估值') return;
+  plan.sections = plan.sections.map(section => {
+    if (section.label !== '怎么做') return section;
+    if (depth === '只排利润和现金流') {
+      return {
+        ...section,
+        steps: section.steps.slice(0, 2),
+        note: '第 1 步做完才做第 2 步。这一次写到利润和现金流，估值先不排。'
+      };
+    }
+    if (depth === '只给电价涨幅和用电对冲') {
+      return {
+        ...section,
+        steps: section.steps.slice(0, 1),
+        note: '这一次只定电价涨幅和用电对冲，利润和估值先不展开。'
+      };
+    }
+    return { ...section, note: `结论写到：${depth}。` };
+  });
+}
+
+function isDatacenterResearch(text) {
+  return /数据中心/.test(text) && /电价|用电/.test(text);
+}
+
+function datacenterResearchPlan() {
+  return {
+    subject: '美国数据中心电价上涨，微软、亚马逊、谷歌谁更受影响',
+    objective: '比较微软、亚马逊和谷歌。如果美国数据中心电价继续涨，看谁对利润和估值更敏感，谁更扛得住。',
+    sections: [
+      {
+        label: '要回答的问题',
+        paragraphs: ['比较微软、亚马逊和谷歌。如果美国数据中心电价继续涨，看谁对利润和估值更敏感，谁更扛得住。落到 2027 到 2028 年的资本开支和自由现金流。微软按它 6 月的财年末对齐。']
+      },
+      {
+        label: '范围、期限和不纳入',
+        paragraphs: [
+          '期限：2027 到 2028 年。',
+          '范围：美国数据中心的电费。顺着直接电费，看到云业务利润、经营现金流、自由现金流，以及资本开支怎么定。',
+          '比较：三家放在一起比。',
+          '不纳入：自建电厂、购电协议、核电、电网接入和大负荷电价。这些另说，不混进这一次。电费转嫁先按零，不当成另一条渠道来算。'
+        ]
+      },
+      {
+        label: '怎么做',
+        steps: [
+          '先给 2027 到 2028 年美国数据中心电价一个有依据的年涨幅，再看每家在美国用了多少电、购电对冲了多少。',
+          '把直接电费算进云业务利润、经营现金流、自由现金流，以及 2027 到 2028 年的资本开支。排出谁更敏感、谁更扛得住。',
+          '再把自由现金流的敏感度，换成估值上谁更受影响。'
+        ],
+        note: '第 1 步做完才做第 2 步，第 2 步做完才做第 3 步。第 2 步最要紧。'
+      },
+      {
+        label: '关键假设和反证',
+        paragraphs: [
+          '电价按持续上涨来写，依据是 EIA 的工商业电价，以及 PJM、ERCOT 的容量拍卖。',
+          '先假设公司自己吃掉上涨的电费，转嫁为零。',
+          '要看的变量：美国用电占数据中心负荷的比例、固定电价购电覆盖了多少、AI 产能把用电强度推高多少。',
+          '反证留着：长期锁价购电、能效变好，以及电费只占成本一小部分。'
+        ]
+      },
+      {
+        label: '用什么数据和模型',
+        paragraphs: [
+          'EIA 电价，PJM 和 ERCOT 的容量拍卖。',
+          '最新年报、季报里的资本开支、经营现金流、自由现金流和分部利润。',
+          '可持续发展报告里的用电和购电协议。',
+          '模型：用电 × 电价涨幅 × 没对冲的部分，算出多出来的电费，再接到自由现金流和估值。'
+        ]
+      },
+      {
+        label: '优先和限制',
+        paragraphs: [
+          '第 2 步最要紧。',
+          '各家在美国的用电，有一部分是从披露里估的。',
+          '转嫁先按零，所以这是偏高的上限，不是最终会落到利润里的数。'
+        ]
+      }
+    ],
+    assumptions: [
+      {
+        id: 'rise',
+        label: '电价涨幅',
+        value: '按 EIA、PJM 的证据来定',
+        options: ['按 EIA、PJM 的证据来定', '每年涨 10%', '每年涨 20%']
+      },
+      {
+        id: 'pass',
+        label: '电价转嫁',
+        value: '先按转嫁为零',
+        options: ['先按转嫁为零', '一半转嫁给客户', '全部转嫁给客户']
+      }
+    ],
+    editing: false,
+    editingId: '',
+    status: 'pending'
+  };
+}
+
+function parseResearchQuestion(text) {
+  if (isDatacenterResearch(text)) {
+    return {
+      kind: 'datacenter',
+      subject: '美国数据中心电价上涨，微软、亚马逊、谷歌谁更受影响',
+      left: '',
+      right: '',
+      horizon: '2027到2028年',
+      questions: []
+    };
+  }
+  if (/(闲钱|红利|纯债|怎么配|配置|买什么|理财|对比)/.test(text)) return null;
+  if (/(盯|提醒|定投|监控|跌破|涨超|复盘|还款|调仓|财报|公告)/.test(text)) return null;
+  const splitAt = text.lastIndexOf('还是');
+  if (splitAt < 0) return null;
+  const left = (text.slice(0, splitAt).split(/[，,]/).pop() || '').replace(/^(放|买|选|配|用)/, '').trim();
+  const right = (text.slice(splitAt + 2).split(/[？?，,。]/)[0] || '').trim();
+  if (!left || !right) return null;
+  const head = (text.split(/[？?]/)[0] || '').trim();
+  const subject = head.length <= 32 ? head : `${left}还是${right}`;
+  const horizon = ((text.split(/[？?]/)[1] || '').replace(/[。.]/g, '').trim());
+  const questions = buildResearchQuestions(text, left, right, horizon);
+  return { subject, left, right, horizon, questions };
+}
+
+function buildResearchPlan(subject, left, right, horizon, text) {
+  if (isDatacenterResearch(text)) return datacenterResearchPlan();
+  const deposit = text.includes('定存');
+  return {
+    subject,
+    objective: deposit ? `下个月到期的这笔钱，放${left}还是${right}。` : `${left}和${right}，哪边更合适。`,
+    scope: [
+      `比较：${left}和${right}`,
+      `期限：${horizon || '先按眼前这一步'}`,
+      '不纳入：股票和新开产品'
+    ],
+    steps: deposit
+      ? ['先比两年内能不能拿出来用。', '再比这段时间的收益。', '最后给放哪边。']
+      : [`先比${left}和${right}哪边更合适。`, '再看这段时间要不要留得出去的钱。', '最后给一个放法。'],
+    assumption: {
+      label: '结论',
+      value: deposit ? '只说放哪边' : '只说哪边更合适',
+      options: deposit
+        ? ['只说放哪边', '把到期后怎么衔接也写上', '连税和流动性一起比']
+        : ['只说哪边更合适', '把后面怎么做也写上', '连风险和流动性一起比']
+    },
+    editing: false,
+    status: 'pending'
+  };
+}
+
+function finishResearchQuestions(session, msg) {
+  const card = msg.card;
+  card.status = 'confirmed';
+  card.picked = '';
+  if (card.kind === 'datacenter') {
+    const plan = datacenterResearchPlan();
+    applyDatacenterAnswers(plan, card.answers || {});
+    const planId = `ac-${Date.now() + 1}`;
+    session.messages.push({
+      id: `a-${Date.now()}`,
+      role: 'assistant',
+      time: nowTimeStr(),
+      text: '计划我按你选的来收好了。'
+    });
+    session.messages.push({
+      id: planId,
+      role: 'assistant',
+      time: nowTimeStr(),
+      card: { type: 'research_plan', ...plan }
+    });
+    renderAll();
+    return;
+  }
+  const plans = card.questions.map(question => `${question.planLabel}：${card.answers[question.id].label}。`);
+  plans.push('不新开股票，也不把这笔钱拿去加仓。');
+  session.messages.push({
+    id: `a-${Date.now()}`,
+    role: 'assistant',
+    time: nowTimeStr(),
+    text: '范围我按这几条来写。你看可以，我就开始查。'
+  });
+  session.messages.push({
+    id: `ac-${Date.now() + 1}`,
+    role: 'assistant',
+    time: nowTimeStr(),
+    card: { type: 'research_plan', subject: card.subject, plans, status: 'pending' }
+  });
+  renderAll();
+}
+
+function advanceResearchQuestion(session, msg, skipped) {
+  const card = msg.card;
+  const question = card.questions[card.index];
+  const picked = card.picked || question.suggestedId;
+  const option = question.options.find(item => item.id === picked);
+  card.answers = card.answers || {};
+  card.answers[question.id] = { label: skipped || !option || option.id === 'd' ? '你来判断' : option.label };
+  card.status = 'pending';
+  card.picked = '';
+  if (card.index < card.questions.length - 1) {
+    card.index += 1;
+    card.picked = card.questions[card.index].suggestedId;
+    renderAll();
+    return;
+  }
+  finishResearchQuestions(session, msg);
+}
+
+function applyResearchCustomAnswer(session, msg, text) {
+  const card = msg.card;
+  const question = card.questions[card.index];
+  card.answers = card.answers || {};
+  card.answers[question.id] = { label: text };
+  card.status = 'pending';
+  card.picked = '';
+  if (card.index < card.questions.length - 1) {
+    card.index += 1;
+    card.picked = card.questions[card.index].suggestedId;
+    renderAll();
+    return;
+  }
+  finishResearchQuestions(session, msg);
 }
 
 function parseCreateClientIntent(text) {
@@ -2316,6 +3159,52 @@ function generateAssistantReply(text, session) {
       time: nowTimeStr(),
       card: { type: 'create_client', ...clientDraft, created: false }
     });
+    return;
+  }
+
+  const researchDraft = parseResearchQuestion(text);
+  if (researchDraft?.kind === 'datacenter') {
+    session.messages.push({
+      id: `a-${Date.now()}`,
+      role: 'assistant',
+      time: nowTimeStr(),
+      text: '还有三处没说死。我按建议先放着，你要改再点。'
+    });
+    session.messages.push({
+      id: `ac-${Date.now() + 1}`,
+      role: 'assistant',
+      time: nowTimeStr(),
+      card: {
+        type: 'research_question',
+        kind: 'datacenter',
+        subject: researchDraft.subject,
+        questions: buildDatacenterQuestions(),
+        index: 0,
+        status: 'pending',
+        picked: 'a',
+        answers: {}
+      }
+    });
+    return;
+  }
+  if (researchDraft) {
+    const planId = `ac-${Date.now() + 1}`;
+    session.messages.push({
+      id: `a-${Date.now()}`,
+      role: 'assistant',
+      time: nowTimeStr(),
+      text: '计划我按你的话收好了。'
+    });
+    session.messages.push({
+      id: planId,
+      role: 'assistant',
+      time: nowTimeStr(),
+      card: {
+        type: 'research_plan',
+        ...buildResearchPlan(researchDraft.subject, researchDraft.left, researchDraft.right, researchDraft.horizon, text)
+      }
+    });
+    state.pendingResearchPlanId = planId;
     return;
   }
 
@@ -2443,25 +3332,6 @@ function generateAssistantReply(text, session) {
 // 页面 2：任务管理渲染与交互
 // =========================================================================
 function renderTasksPage() {
-  const pendingCount = state.tasks.filter(t => t.status === 'needs_confirm').length;
-  const runningCount = state.tasks.filter(t => t.status === 'running').length;
-  const totalLogs = state.tasks.reduce((sum, t) => sum + t.logs.length, 0);
-
-  document.getElementById('taskSummaryGrid').innerHTML = `
-    <div class="summary-tile ${pendingCount ? 'alert' : ''}">
-      <div class="summary-num">${pendingCount}</div>
-      <div class="summary-label">待你确认节点</div>
-    </div>
-    <div class="summary-tile">
-      <div class="summary-num">${runningCount}</div>
-      <div class="summary-label">后台持续盯守</div>
-    </div>
-    <div class="summary-tile">
-      <div class="summary-num">${totalLogs}</div>
-      <div class="summary-label">已留存跟踪日志</div>
-    </div>
-  `;
-
   const listEl = document.getElementById('taskListContainer');
   const filtered = state.tasks.filter(t => state.taskFilter === 'all' || t.status === state.taskFilter);
 
@@ -3057,6 +3927,7 @@ function saveMinutesToKnowledge(record) {
     id: `kb-${record.id}`,
     recordId: record.id,
     folder: '手动存入',
+    space: 'general',
     name: `${getRecordTitle(record)}.md`,
     kind: 'minutes',
     status: 'processing',
@@ -3077,7 +3948,14 @@ function saveMinutesToKnowledge(record) {
 }
 
 function knowledgeStatusText(status) {
-  return status === 'ready' ? '可引用' : '解析中';
+  if (status === 'ready') return '可引用';
+  if (status === 'pending') return '待引用';
+  return '解析中';
+}
+
+function knowledgeStatusClass(status) {
+  if (status === 'ready' || status === 'pending') return status;
+  return 'processing';
 }
 
 // 记忆页副标题：随分段与当前服务对象同步
@@ -3086,7 +3964,7 @@ function renderMemoryScope() {
   if (!sub) return;
   sub.textContent = state.knowledgeFolder === 'clients'
     ? '客户档案与服务记录'
-    : '与 Lemmic 网站同一份个人资料';
+    : '统一管理你的个人知识';
 }
 // 「客户」页：客户列表（点击进入客户档案页）
 function renderClientsPage(listEl) {
@@ -3416,258 +4294,1181 @@ function closeCapturePage() {
   switchTab(state.recordReturnTab || 'chat');
 }
 
+function knowledgeSpaceCatalog() {
+  const builtin = [
+    { id: 'invest', label: '投资研究', icon: 'chart' },
+    { id: 'clients', label: '客户管理', icon: 'people' },
+    { id: 'work', label: '工作项目', icon: 'briefcase' },
+    { id: 'assets', label: '个人资产', icon: 'wallet' },
+    { id: 'life', label: '个人生活', icon: 'life' },
+    { id: 'general', label: '通用知识', icon: 'books' }
+  ];
+  const custom = (state.knowledgeCustomSpaces || []).map(space => ({
+    id: space.id,
+    label: space.label,
+    icon: space.icon || 'books',
+    custom: true
+  }));
+  return builtin.concat(custom);
+}
+
+/** 打开新建知识空间表单。 */
+function openCreateKnowledgeSpaceSheet() {
+  openSheet('新建知识空间', `
+    <p class="rich-card-desc">创建一个自己的知识空间，用来归拢某一类资料和专题。</p>
+    <label class="field-label" for="kbSpaceNameInput">空间名称</label>
+    <input class="field-input" id="kbSpaceNameInput" type="text" maxlength="20" placeholder="例如：行业跟踪、家庭账单" />
+    <button type="button" class="btn-solid-sm" id="btnCreateKnowledgeSpace" style="width:100%;margin-top:14px">创建</button>
+  `);
+  const input = document.getElementById('kbSpaceNameInput');
+  input?.focus();
+  document.getElementById('btnCreateKnowledgeSpace')?.addEventListener('click', () => {
+    const label = String(input?.value || '').trim();
+    if (!label) {
+      showToast('先写一个空间名称');
+      input?.focus();
+      return;
+    }
+    if (knowledgeSpaceCatalog().some(space => space.label === label)) {
+      showToast('已有同名空间');
+      return;
+    }
+    const id = `space-${Date.now()}`;
+    state.knowledgeCustomSpaces = state.knowledgeCustomSpaces || [];
+    state.knowledgeCustomSpaces.push({ id, label, icon: 'books' });
+    closeSheet();
+    openKnowledgeSpace(id);
+    showToast(`已创建「${label}」`);
+  });
+}
+
+function knowledgeSpaceIconHtml(icon) {
+  const icons = {
+    chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 18V6"/><path d="M9 18V9"/><path d="M14 18v-5"/><path d="M19 18V4"/></svg>',
+    people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-2.2 2.7-4 6-4"/><path d="M13 19c.2-2.2 2.4-3.5 5-3.5"/></svg>',
+    briefcase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+    wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M17 12h4"/><circle cx="17.5" cy="12" r=".8" fill="currentColor"/></svg>',
+    life: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M6 19c0-3 2.7-5 6-5s6 2 6 5"/></svg>',
+    books: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5h7v14H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M12 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7"/></svg>'
+  };
+  return icons[icon] || icons.books;
+}
+
+function knowledgeTopicSpace(topic) {
+  if (topic?.spaceId) return topic.spaceId;
+  if (topic?.space) return topic.space;
+  const spaceIds = (topic?.files || []).map(knowledgeFileSpace);
+  if (!spaceIds.length) return 'invest';
+  const counts = {};
+  spaceIds.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+function knowledgeSpaceStats(spaceId) {
+  const topics = knowledgeTopicGroups().filter(topic => topic.files.length >= 2 && knowledgeTopicSpace(topic) === spaceId);
+  const files = state.knowledgeLibrary.filter(file => knowledgeFileSpace(file) === spaceId);
+  return { topics: topics.length, files: files.length };
+}
+
+function knowledgeOrganizeStats() {
+  const topics = knowledgeTopicGroups().filter(topic => topic.files.length >= 2);
+  const files = state.knowledgeLibrary.length;
+  return { topics: topics.length, files };
+}
+
+function knowledgeOrganizeLead({ topics, files }) {
+  if (topics > 0 && files > 0) return `已整理 ${topics} 个专题，包含 ${files} 份知识资料`;
+  if (topics > 0) return `已整理 ${topics} 个专题`;
+  if (files > 0) return `已整理 ${files} 份知识资料`;
+  return '整理好的专题和资料会出现在下面。';
+}
+
+/** 知识空间页标题下的 AI 总结文案（演示用）。 */
+function knowledgeSpaceSummary(spaceId) {
+  const summaries = {
+    invest: '云厂商资本开支与数据中心电价是近期主线；腾讯相关材料已收成专题，仓位接近上限，财报前先观察、不加仓。',
+    clients: '客户档案按名单管理。点进具体客户可看沟通与材料，不会按文件名混进其他空间。',
+    work: '工作项目资料按专题归拢；Lemmic 官网相关说明已整理，回答时与网站对外文案对齐。',
+    assets: '个人资产侧重点在购房首付进度与短债安排；达到专题份数的材料会自动收拢。',
+    life: '个人生活资料按主题归类，方便在对话里按需引用，不与投资研究混在一起。',
+    general: '通用知识收纳未归入其他空间的纪要与资料；应用里「存进知识库」的内容会到这里。'
+  };
+  return summaries[spaceId] || '这个空间里的专题与资料会由 AI 整理成简要结论，方便快速浏览。';
+}
+
+function knowledgeRecentTopics(limit = 3) {
+  return knowledgeTopicGroups()
+    .filter(topic => topic.files.length >= 2)
+    .slice()
+    .sort((a, b) => String(b.files[0]?.updatedAt || '').localeCompare(String(a.files[0]?.updatedAt || '')))
+    .slice(0, limit);
+}
+
+function knowledgeRecentFiles(limit = 4) {
+  return state.knowledgeLibrary
+    .slice()
+    .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))
+    .slice(0, limit);
+}
+
+function topicFileSubtitle(file) {
+  const topic = (file.topicIds || [])
+    .map(id => knowledgeTopicCatalog().find(item => item.id === id))
+    .find(Boolean);
+  const status = knowledgeStatusText(file.status);
+  if (topic?.name) return `${topic.name} · ${status}`;
+  return `${knowledgeSpaceLabel(knowledgeFileSpace(file))} · ${status}`;
+}
+
+function leaveKnowledgeSpaceToHome() {
+  state.knowledgeScreen = 'home';
+  state.knowledgeSearchOpen = false;
+  state.knowledgeSearch = '';
+  renderKnowledgePage();
+}
+
+function openKnowledgeSpace(spaceId) {
+  state.knowledgeFolder = spaceId;
+  state.knowledgeScreen = 'space';
+  state.clientProfileOpen = false;
+  renderKnowledgePage();
+}
+
+function knowledgeSpaceLabel(spaceId) {
+  return knowledgeSpaceCatalog().find(item => item.id === spaceId)?.label || spaceId;
+}
+
+function knowledgeFileSpace(file) {
+  if (file?.space) return file.space;
+  if (file?.kind === 'minutes' || file?.folder === '手动存入') return 'general';
+  if (file?.folder === '已授权资料') return file.sourceId === 'plaud' ? 'work' : 'invest';
+  if (file?.folder === '研究') return 'invest';
+  return 'general';
+}
+
+function knowledgeConnectStats() {
+  const catalog = knowledgeSourceCatalog();
+  const connected = catalog.filter(source => !!state.knowledgeSourceConnected?.[source.id]).length;
+  const unconnected = catalog.length - connected;
+  return { connected, unconnected, total: catalog.length };
+}
+
+function authorizeKnowledgeSource(sourceId) {
+  if (!state.knowledgeSourceConnected) state.knowledgeSourceConnected = {};
+  state.knowledgeSourceConnected[sourceId] = true;
+  const source = knowledgeSourceCatalog().find(item => item.id === sourceId);
+  logAudit('授权', `开启「${source?.name || sourceId}」知识来源`, '连接应用后还要选同步范围', '依据：知识库连接');
+  showToast(`已连接${source?.name || ''}`);
+}
+
+function knowledgeExternalAppRow(source) {
+  const container = (source.containers || []).find(item => item.id === state.knowledgeLinks[source.id]);
+  const sub = container ? escapeHtml(container.name) : (source.syncLabel || source.connectAction);
+  return `
+    <button type="button" class="kb-add-app" data-kb-connect-app="${source.id}">
+      ${knowledgeSourceMark(source)}
+      <span class="kb-add-app-copy">
+        <strong>${source.name}</strong>
+        <small>${sub}</small>
+      </span>
+      <span class="kb-add-chevron" aria-hidden="true">›</span>
+    </button>`;
+}
+
+function renderKnowledgeAddBody() {
+  return `
+    <button type="button" class="kb-add-card" data-kb-add="upload">
+      <span class="kb-add-card-icon upload" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 18h16"/></svg>
+      </span>
+      <span class="kb-add-card-copy">
+        <strong>上传文件</strong>
+        <small>PDF、Word、Excel、Markdown 等</small>
+      </span>
+      <span class="kb-add-chevron" aria-hidden="true">›</span>
+    </button>
+    <button type="button" class="kb-add-card" data-kb-add="link">
+      <span class="kb-add-card-icon link" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 1 0-7l1-1a5 5 0 0 1 7 7l-1 1"/><path d="M14 11a5 5 0 0 1 0 7l-1 1a5 5 0 0 1-7-7l1-1"/></svg>
+      </span>
+      <span class="kb-add-card-copy">
+        <strong>添加网页或链接</strong>
+        <small>保存网页文章、研究资料和外部链接</small>
+      </span>
+      <span class="kb-add-chevron" aria-hidden="true">›</span>
+    </button>
+    <div class="kb-add-section-label">外部应用</div>
+    <div class="kb-add-apps">
+      ${knowledgeSourceCatalog().map(knowledgeExternalAppRow).join('')}
+    </div>`;
+}
+
+function renderKnowledgeConnectZone() {
+  const { unconnected } = knowledgeConnectStats();
+  const expanded = state.knowledgeConnectExpanded !== false;
+  if (!expanded) {
+    return `
+      <button type="button" class="kb-connect-bar" id="btnKnowledgeConnectExpand">
+        <span>添加知识</span>
+        ${unconnected ? `<span class="kb-connect-pill warn">${unconnected} 项未连接</span>` : ''}
+        <span class="kb-connect-bar-chevron" aria-hidden="true">›</span>
+      </button>`;
+  }
+  return `
+    <section class="kb-add-panel">
+      <div class="kb-add-panel-head">
+        <div>
+          <strong class="kb-add-title">添加知识</strong>
+          <p class="kb-add-lead">将资料添加到 Lemmic 知识库</p>
+        </div>
+        <button type="button" class="text-action-btn" id="btnKnowledgeConnectCollapse">收起</button>
+      </div>
+      ${renderKnowledgeAddBody()}
+    </section>`;
+}
+
+function bindKnowledgeAddActions(root) {
+  root.querySelectorAll('[data-kb-add]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      showToast(btn.dataset.kbAdd === 'upload' ? '选文件后会解析，点过才用于回答' : '链接整理后会进知识库，点过才用于回答');
+    });
+  });
+  root.querySelectorAll('[data-kb-connect-app]').forEach(btn => {
+    btn.addEventListener('click', () => openKnowledgeSourceEntry(btn.dataset.kbConnectApp));
+  });
+}
+
+function openKnowledgeManageConnectionsSheet() {
+  const autoOn = !!state.settings.knowledgeAutoSave;
+  const html = `
+    <p class="kb-add-lead" style="margin:0 0 12px">将资料添加到 Lemmic 知识库</p>
+    ${renderKnowledgeAddBody()}
+    <button type="button" class="text-action-btn" id="btnKnowledgeSettingsFromSheet" style="margin-top:12px">${autoOn ? '去设置关闭自动收入' : '去设置开启自动收入'}</button>
+  `;
+  openSheet('添加知识', html);
+  bindKnowledgeAddActions(document.getElementById('sheetBody') || document);
+  document.getElementById('btnKnowledgeSettingsFromSheet')?.addEventListener('click', () => {
+    closeSheet();
+    openSettings('memory', 'assistant');
+  });
+}
+
+function openKnowledgeSourceEntry(sourceId) {
+  const source = knowledgeSourceCatalog().find(item => item.id === sourceId);
+  if (!source) return;
+  if (!state.knowledgeSourceConnected?.[sourceId]) {
+    const html = `
+      <p class="rich-card-desc">${source.name} 用来同步${source.unit}里的资料。连上之后，你再选要同步哪一个${source.unit}。</p>
+      <button type="button" class="btn-solid-sm" id="btnKnowledgeAuthorize">连接 ${source.name}</button>
+    `;
+    openSheet(`连接 ${source.name}`, html);
+    document.getElementById('btnKnowledgeAuthorize').addEventListener('click', () => {
+      authorizeKnowledgeSource(sourceId);
+      closeSheet();
+      openKnowledgeSourceSheet(sourceId);
+    });
+    return;
+  }
+  openKnowledgeSourceSheet(sourceId);
+}
+
+function bindKnowledgeConnectZone(root) {
+  root.querySelector('#btnKnowledgeConnectExpand')?.addEventListener('click', () => {
+    state.knowledgeConnectExpanded = true;
+    renderKnowledgePage();
+  });
+  root.querySelector('#btnKnowledgeConnectCollapse')?.addEventListener('click', () => {
+    state.knowledgeConnectExpanded = false;
+    renderKnowledgePage();
+  });
+  bindKnowledgeAddActions(root);
+}
+
+function knowledgeTopicMeta(topic) {
+  const latest = topic.files.map(file => file.updatedAt || '').filter(Boolean)[0];
+  return `${topic.files.length} 份资料${latest ? ` · ${latest.includes('今天') || latest.includes('刚刚') ? '最近更新' : latest}` : ' · 最近更新'}`;
+}
+
 function knowledgeSourceCatalog() {
   return [
     {
       id: 'notion',
       name: 'Notion',
-      idle: '可选笔记',
-      sheet: '从 Notion 选笔记',
-      hint: '只引用勾选的笔记。解析完成后才显示，不会整库同步。会议纪要、偏好和客户档案不会从这里进来。',
-      items: [
-        { id: 'notion-tech', name: '科技仓位周记', preview: '科技仓接近上限，本周不再加仓，等财报后再看。' },
-        { id: 'notion-house', name: '购房首付对照', preview: '2028 首付进度和每月可投入金额的对照笔记。' },
-        { id: 'notion-deposit', name: '定存到期备忘', status: 'processing', preview: '还在解析，完成前不显示。' }
+      unit: '笔记库',
+      connectAction: '连接笔记库',
+      syncLabel: '同步笔记库',
+      idle: '选一个笔记库',
+      sheet: '从 Notion 选笔记库',
+      action: '接入这个笔记库',
+      emptyToast: '先选一个笔记库',
+      hint: '选一个笔记库，库里已经解析好的页面都会出现。点过的才用于回答。混在里面的可以再拿掉。会议纪要、偏好和客户档案不会从这里进来。',
+      containers: [
+        {
+          id: 'notion-invest',
+          name: '投资笔记',
+          detail: '周记、对照和备忘',
+          items: [
+            { id: 'notion-tech', name: '科技仓位周记', preview: '科技仓接近上限，本周不再加仓，等财报后再看。' },
+            { id: 'notion-house', name: '购房首付对照', preview: '2028 首付进度和每月可投入金额的对照笔记。' },
+            { id: 'notion-deposit', name: '定存到期备忘', status: 'processing', preview: '还在解析，完成前不显示。' }
+          ]
+        },
+        {
+          id: 'notion-family',
+          name: '家庭备忘',
+          detail: '混着记的，不相关的可以拿掉',
+          items: [
+            { id: 'notion-fee', name: '费率对照', preview: '宽基 ETF 和私募费率对照，只保留还在持有的。' },
+            { id: 'notion-weekend', name: '周末安排', preview: '家庭出行备忘，和投资无关，可以拿掉。' }
+          ]
+        }
       ]
     },
     {
       id: 'drive',
       name: 'Google Drive',
-      idle: '可选文件夹',
+      unit: '文件夹',
+      connectAction: '连接文件夹',
+      syncLabel: '同步文件夹',
+      idle: '选一个文件夹',
       sheet: '从 Google Drive 选文件夹',
-      hint: '只引用勾选的文件夹。解析完成后才显示，不会整盘同步。会议纪要、偏好和客户档案不会从这里进来。',
-      items: [
-        { id: 'drive-weekly', name: '研究 / 券商周报', preview: '本周券商观点摘要，只保留和现有持仓相关的部分。' },
-        { id: 'drive-policy', name: '家庭 / 保单扫描', status: 'processing', preview: '还在解析，完成前不显示。' }
+      action: '接入这个文件夹',
+      emptyToast: '先选一个文件夹',
+      hint: '选一个文件夹，里面已经解析好的文件都会出现。点过的才用于回答。混在里面的可以再拿掉。会议纪要、偏好和客户档案不会从这里进来。',
+      containers: [
+        {
+          id: 'drive-research',
+          name: '研究',
+          detail: '券商材料',
+          items: [
+            { id: 'drive-weekly', name: '本周券商观点.pdf', preview: '本周券商观点摘要，只保留和现有持仓相关的部分。' }
+          ]
+        },
+        {
+          id: 'drive-family',
+          name: '家庭文件',
+          detail: '扫描件，不相关的可以拿掉',
+          items: [
+            { id: 'drive-policy', name: '保单扫描.pdf', status: 'processing', preview: '还在解析，完成前不显示。' },
+            { id: 'drive-contract', name: '购房合同扫描.pdf', preview: '房产合同扫描，和当前研究无关的话可以拿掉。' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'plaud',
+      name: 'Plaud',
+      unit: '录音库',
+      connectAction: '连接录音库',
+      syncLabel: '同步录音库',
+      idle: '选一个录音库',
+      sheet: '从 Plaud 选录音库',
+      action: '接入这个录音库',
+      emptyToast: '先选一个录音库',
+      hint: '选一个录音库，里面已经整理好的录音都会出现。点过的才用于回答。混在里面的可以再拿掉。',
+      containers: [
+        {
+          id: 'plaud-work',
+          name: '工作录音',
+          detail: '会议和沟通',
+          items: [
+            { id: 'plaud-house', name: '购房首付沟通.md', preview: '会上对齐了首付进度，每月放进去的部分继续放短债。' },
+            { id: 'plaud-tencent', name: '腾讯仓位沟通.md', preview: '财报前先不加仓，等广告和游戏收入再对上次的买入理由。' }
+          ]
+        },
+        {
+          id: 'plaud-personal',
+          name: '随手记',
+          detail: '短录音，不相关的可以拿掉',
+          items: [
+            { id: 'plaud-weekend', name: '周末安排.md', status: 'processing', preview: '还在整理，完成前不显示。' }
+          ]
+        }
       ]
     }
   ];
 }
 
-function knowledgeSourceRow(source) {
-  const picked = state.knowledgeLinks[source.id] || [];
-  if (!picked.length) {
-    return `
-      <button type="button" class="kb-source" data-kb-source="${source.id}">
-        <span><strong>${source.name}</strong><small>${source.idle}</small></span>
-        <span aria-hidden="true">›</span>
-      </button>`;
-  }
-  const chosen = source.items.filter(item => picked.includes(item.id));
-  const ready = chosen.filter(item => item.status !== 'processing');
-  const pending = chosen.length - ready.length;
-  const names = ready.length ? ready.map(item => escapeHtml(item.name)).join('、') : '还没有解析完成的资料';
-  const pendingNote = pending ? `<small>还有 ${pending} 份在解析，完成前不显示</small>` : '';
-  return `
-    <button type="button" class="kb-source" data-kb-source="${source.id}">
-      <span><strong>${source.name}</strong><small>${names}</small>${pendingNote}</span>
-      <span aria-hidden="true">›</span>
-    </button>`;
+function knowledgeSourceMark(source) {
+  const file = {
+    notion: 'assets/notion-logo.svg',
+    drive: 'assets/drive-logo.svg',
+    plaud: 'assets/plaud-logo.png'
+  }[source.id];
+  return file ? `<img class="kb-source-logo" src="${file}" alt="" />` : '';
 }
 
-function applyKnowledgeSource(source, ids) {
-  state.knowledgeLinks[source.id] = ids;
-  state.knowledgeLibrary = state.knowledgeLibrary.filter(file => file.sourceId !== source.id || ids.includes(file.id));
-  ids.forEach(id => {
-    const item = source.items.find(entry => entry.id === id);
-    if (!item || item.status === 'processing') return;
+function visibleKnowledgeItems(source, container) {
+  const skipped = new Set(state.knowledgeSkipped[source.id] || []);
+  return container.items.filter(item => item.status !== 'processing' && !skipped.has(item.id));
+}
+
+function applyKnowledgeContainer(source, containerId) {
+  const container = source.containers.find(item => item.id === containerId);
+  if (!container) return [];
+  state.knowledgeLinks[source.id] = containerId;
+  if (!state.knowledgeSourceConnected) state.knowledgeSourceConnected = {};
+  state.knowledgeSourceConnected[source.id] = true;
+  const incoming = visibleKnowledgeItems(source, container);
+  const keepIds = incoming.map(item => item.id);
+  state.knowledgeLibrary = state.knowledgeLibrary.filter(file => file.sourceId !== source.id || keepIds.includes(file.id));
+  incoming.forEach(item => {
     if (state.knowledgeLibrary.some(file => file.id === item.id)) return;
     state.knowledgeLibrary.unshift({
       id: item.id,
       folder: '已授权资料',
+      space: source.id === 'plaud' ? 'work' : 'invest',
       name: item.name,
       kind: 'connector',
-      status: 'ready',
-      source: source.name,
+      status: 'pending',
+      source: `${source.name} · ${container.name}`,
       sourceId: source.id,
+      containerId: container.id,
       updatedAt: '刚刚',
       preview: item.preview
     });
   });
+  return incoming;
 }
 
 function openKnowledgeSourceSheet(sourceId) {
   const source = knowledgeSourceCatalog().find(item => item.id === sourceId);
   if (!source) return;
-  const picked = new Set(state.knowledgeLinks[source.id] || []);
+  if (!state.knowledgeSourceConnected?.[sourceId]) {
+    openKnowledgeSourceEntry(sourceId);
+    return;
+  }
+  const current = state.knowledgeLinks[source.id] || '';
   const html = `
     <p class="rich-card-desc">${source.hint}</p>
     <div class="card-stack">
-      ${source.items.map(item => `
-        <label class="kb-source-pick">
-          <input type="checkbox" value="${item.id}" ${picked.has(item.id) ? 'checked' : ''} />
-          <span>
-            <strong>${escapeHtml(item.name)}</strong>
-            <small>${item.status === 'processing' ? '解析完成前不显示' : escapeHtml(item.preview)}</small>
-          </span>
-        </label>
-      `).join('')}
+      ${source.containers.map(container => {
+        const readyCount = container.items.filter(item => item.status !== 'processing').length;
+        const parsing = container.items.filter(item => item.status === 'processing').length;
+        const meta = `${readyCount} 份会出现${parsing ? ` · ${parsing} 份还在解析` : ''}`;
+        return `
+          <label class="kb-source-pick">
+            <input type="radio" name="kbContainer" value="${container.id}" ${current === container.id ? 'checked' : ''} />
+            <span>
+              <strong>${escapeHtml(container.name)}</strong>
+              <small>${escapeHtml(container.detail)} · ${meta}</small>
+            </span>
+          </label>`;
+      }).join('')}
     </div>
-    <button type="button" class="btn-solid-sm" id="btnKnowledgeSourceSave">引用选中的</button>
+    <button type="button" class="btn-solid-sm" id="btnKnowledgeSourceSave">${source.action}</button>
   `;
   openSheet(source.sheet, html);
   document.getElementById('btnKnowledgeSourceSave').addEventListener('click', () => {
-    const ids = [...document.querySelectorAll('.kb-source-pick input:checked')].map(input => input.value);
-    if (!ids.length) {
-      showToast('先选一份再引用');
+    const selected = document.querySelector('input[name="kbContainer"]:checked');
+    if (!selected) {
+      showToast(source.emptyToast);
       return;
     }
-    applyKnowledgeSource(source, ids);
+    const container = source.containers.find(item => item.id === selected.value);
+    const incoming = applyKnowledgeContainer(source, selected.value);
     closeSheet();
     renderKnowledgePage();
-    showToast('解析完成的资料已出现在知识库');
+    const stillParsing = container && container.items.some(item => item.status === 'processing') && !container.items.some(item => item.status !== 'processing' && !(state.knowledgeSkipped[source.id] || []).includes(item.id));
+    showToast(incoming.length ? '已出现在知识库，点过的才用于回答' : (stillParsing ? '还在解析，完成前不显示' : `这个${source.unit}里可以引用的都已拿掉`));
   });
+}
+
+function knowledgeTopicCatalog() {
+  return [
+    { id: 'tp-tencent', kind: 'AI 整理', name: '腾讯', spaceId: 'invest', line: '仓位接近上限，财报前先不加。上次的买入理由，等财报再对。' },
+    { id: 'tp-house', kind: 'AI 整理', name: '2028 购房首付', spaceId: 'assets', line: '2028 上半年首付目标 120 万，现在完成 82.2 万。每月放进去的部分继续放短债。' },
+    { id: 'tp-lemmic', kind: 'AI 整理', name: 'Lemmic 官网', spaceId: 'work', line: '网站上的产品介绍、知识库说明和对外文案，回答时会和 App 里这份对齐。' },
+    { id: 'tp-power', kind: '专题', name: '数据中心电价', line: '只有一份，先不成专题。' }
+  ];
+}
+
+function knowledgeTopicGroups() {
+  const dismissed = new Set(state.knowledgeTopicDismissed || []);
+  return knowledgeTopicCatalog().map(topic => ({
+    ...topic,
+    files: state.knowledgeLibrary.filter(file => file.status === 'ready' && (file.topicIds || []).includes(topic.id))
+  })).filter(topic => !dismissed.has(topic.id) && topic.files.length > 0);
+}
+
+function findFormedKnowledgeTopic(topicId) {
+  return knowledgeTopicGroups().find(topic => topic.id === topicId && topic.files.length >= 2) || null;
+}
+
+/** 统一的「问 Lumi」底栏：推荐问法 + 输入框 + 右侧按钮。 */
+function kbAskDockHtml({ suggestId, suggestText, formId, inputId, placeholder }) {
+  return `
+    ${suggestText ? `<button type="button" class="kb-ask-suggest" id="${suggestId}">${escapeHtml(suggestText)}</button>` : ''}
+    <form class="kb-ask-bar" id="${formId}">
+      <input type="text" id="${inputId}" placeholder="${escapeHtml(placeholder)}" autocomplete="off" />
+      <button type="submit" class="kb-ask-submit">问 Lumi</button>
+    </form>
+  `;
+}
+
+function bindKbAskDock({ suggestId, formId, inputId, onAsk }) {
+  const run = question => onAsk(question);
+  document.getElementById(suggestId)?.addEventListener('click', () => {
+    const text = document.getElementById(suggestId)?.textContent || '';
+    run(text);
+  });
+  document.getElementById(formId)?.addEventListener('submit', event => {
+    event.preventDefault();
+    run(document.getElementById(inputId)?.value);
+  });
+}
+
+/** 专题页推荐问法（演示用）。 */
+function knowledgeTopicSuggest(topic) {
+  const map = {
+    'tp-tencent': '腾讯仓位接近上限，财报前该怎么处理？',
+    'tp-house': '按现在的首付进度，每月还要补多少？',
+    'tp-lemmic': '网站和 App 的知识库口径怎么对齐？'
+  };
+  return map[topic.id] || `关于「${topic.name}」，还有哪些关键结论？`;
+}
+
+/** 知识空间推荐问法（演示用）。 */
+function knowledgeSpaceSuggest(spaceId) {
+  const map = {
+    invest: '腾讯仓位接近上限，财报前该怎么处理？',
+    assets: '按现在的首付进度，每月还要补多少？',
+    work: '网站和 App 的知识库口径怎么对齐？',
+    clients: '这位客户最近还缺哪些关键资料？',
+    life: '个人生活里最近有哪些值得记住的安排？',
+    general: '通用知识里有哪些可以马上用在回答里？'
+  };
+  const label = knowledgeSpaceLabel(spaceId);
+  return map[spaceId] || `关于「${label}」，还有哪些关键结论？`;
+}
+
+/** 资料详情推荐问法（演示用）。 */
+function knowledgeFileSuggest(file) {
+  if (!file) return '这份资料里最关键的结论是什么？';
+  if (file.preview) {
+    const short = String(file.preview).replace(/\s+/g, ' ').trim();
+    return short.length > 28 ? `${short.slice(0, 28)}…怎么看？` : `${short} 怎么看？`;
+  }
+  return `就「${file.name}」接着问`;
+}
+
+/** 带着上下文去主对话提问。 */
+function askLumiWithContext({ question, reply, toast, beforeSwitch }) {
+  const text = String(question || '').trim();
+  if (!text) {
+    showToast('先写一句要问的问题');
+    return;
+  }
+  const session = getActiveSession();
+  session.messages.push(
+    { id: `u-${Date.now()}`, role: 'user', time: nowTimeStr(), text },
+    { id: `a-${Date.now() + 1}`, role: 'assistant', time: nowTimeStr(), text: reply }
+  );
+  beforeSwitch?.();
+  switchTab('chat');
+  showToast(toast || '已带着上下文去问 Lumi');
+}
+
+/** 带着专题上下文去主对话提问。 */
+function askLumiAboutTopic(topic, question) {
+  const sources = topic.files.map(file => file.name).join('、');
+  askLumiWithContext({
+    question,
+    reply: `已对齐专题「${topic.name}」里的资料（${sources}）。${topic.line}`,
+    toast: '已带着这个专题去问 Lumi',
+    beforeSwitch: () => closeKnowledgeTopicPage()
+  });
+}
+
+/** 带着知识空间上下文去主对话提问。 */
+function askLumiAboutSpace(spaceId, question) {
+  const label = knowledgeSpaceLabel(spaceId);
+  askLumiWithContext({
+    question,
+    reply: `已对齐知识空间「${label}」。${knowledgeSpaceSummary(spaceId)}`,
+    toast: '已带着这个知识空间去问 Lumi'
+  });
+}
+
+/** 带着单份资料上下文去主对话提问。 */
+function askLumiAboutFile(file, question) {
+  if (file.status !== 'ready') {
+    showToast('还在解析，完成后再引用');
+    return;
+  }
+  askLumiWithContext({
+    question: question || `就知识库里的「${file.name}」接着问`,
+    reply: `已带上「${file.name}」。这份资料来自${file.source}。${file.preview}`,
+    toast: '已带上这份资料',
+    beforeSwitch: () => {
+      state.knowledgePreviewId = null;
+      syncKnowledgePreviewChrome(false);
+    }
+  });
+}
+
+/** 同步知识库底栏「问 Lumi」：空间页 / 资料详情共用。 */
+function syncKnowledgeAskDock() {
+  const dock = document.getElementById('knowledgeAskDock');
+  if (!dock) return;
+  const preview = state.knowledgeLibrary.find(item => item.id === state.knowledgePreviewId);
+  const onSpace = state.knowledgeScreen === 'space' && !preview && !(state.knowledgeFolder === 'clients' && state.clientProfileOpen);
+  if (preview && preview.status !== 'pending') {
+    const suggest = knowledgeFileSuggest(preview);
+    dock.classList.remove('hidden');
+    dock.innerHTML = kbAskDockHtml({
+      suggestId: 'btnKnowledgeFileSuggest',
+      suggestText: suggest,
+      formId: 'knowledgeFileAskForm',
+      inputId: 'knowledgeFileAskInput',
+      placeholder: '基于资料提问'
+    });
+    bindKbAskDock({
+      suggestId: 'btnKnowledgeFileSuggest',
+      formId: 'knowledgeFileAskForm',
+      inputId: 'knowledgeFileAskInput',
+      onAsk: question => askLumiAboutFile(preview, question)
+    });
+    return;
+  }
+  if (onSpace) {
+    const spaceId = state.knowledgeFolder || 'invest';
+    const suggest = knowledgeSpaceSuggest(spaceId);
+    dock.classList.remove('hidden');
+    dock.innerHTML = kbAskDockHtml({
+      suggestId: 'btnKnowledgeSpaceSuggest',
+      suggestText: suggest,
+      formId: 'knowledgeSpaceAskForm',
+      inputId: 'knowledgeSpaceAskInput',
+      placeholder: '基于知识空间提问'
+    });
+    bindKbAskDock({
+      suggestId: 'btnKnowledgeSpaceSuggest',
+      formId: 'knowledgeSpaceAskForm',
+      inputId: 'knowledgeSpaceAskInput',
+      onAsk: question => askLumiAboutSpace(spaceId, question)
+    });
+    return;
+  }
+  dock.classList.add('hidden');
+  dock.innerHTML = '';
+}
+
+function renderKnowledgeTopicPage() {
+  const topic = findFormedKnowledgeTopic(state.knowledgeTopicId);
+  const body = document.getElementById('topicPageBody');
+  const title = document.getElementById('topicPageTitle');
+  const dock = document.getElementById('topicPageActions');
+  if (!topic || !body) {
+    closeKnowledgeTopicPage();
+    return;
+  }
+  if (title) title.textContent = topic.name;
+  const suggest = knowledgeTopicSuggest(topic);
+  const files = topic.files.map(file => `
+    <button type="button" class="kb-row" data-topic-file="${file.id}">
+      <span class="kb-status ${knowledgeStatusClass(file.status)}">${knowledgeStatusText(file.status)}</span>
+      <span class="kb-row-body">
+        <span class="kb-row-name">${escapeHtml(file.name)}</span>
+        <span class="kb-row-meta">${escapeHtml(file.preview)}</span>
+      </span>
+    </button>
+  `).join('');
+  const aiPoints = topic.files.map(file => `
+    <article class="kb-topic-point">
+      <strong>${escapeHtml(file.name)}</strong>
+      <p>${escapeHtml(file.preview)}</p>
+    </article>
+  `).join('');
+  body.innerHTML = `
+    <div class="kb-topic-tabs" role="tablist" aria-label="专题视图">
+      <button type="button" class="kb-topic-tab active" data-topic-tab="content" role="tab" aria-selected="true">内容</button>
+      <button type="button" class="kb-topic-tab" data-topic-tab="ai" role="tab" aria-selected="false">AI要点</button>
+    </div>
+    <div class="kb-topic-panel" data-topic-panel="content">
+      <div class="card-stack">${files}</div>
+    </div>
+    <div class="kb-topic-panel hidden" data-topic-panel="ai">
+      <section class="kb-space-summary">
+        <h3 class="kb-section-title">专题结论</h3>
+        <p class="kb-space-summary-body">${escapeHtml(topic.line)}</p>
+      </section>
+      <section class="kb-block">
+        <h3 class="kb-section-title">资料要点</h3>
+        <div class="kb-topic-points">${aiPoints}</div>
+      </section>
+    </div>
+  `;
+  if (dock) {
+    dock.innerHTML = kbAskDockHtml({
+      suggestId: 'btnTopicSuggest',
+      suggestText: suggest,
+      formId: 'topicAskForm',
+      inputId: 'topicAskInput',
+      placeholder: '基于专题提问'
+    });
+  }
+  body.querySelectorAll('[data-topic-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.topicTab;
+      body.querySelectorAll('[data-topic-tab]').forEach(item => {
+        const on = item.dataset.topicTab === tab;
+        item.classList.toggle('active', on);
+        item.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      body.querySelectorAll('[data-topic-panel]').forEach(panel => {
+        panel.classList.toggle('hidden', panel.dataset.topicPanel !== tab);
+      });
+    });
+  });
+  body.querySelectorAll('[data-topic-file]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.knowledgePreviewId = btn.dataset.topicFile;
+      document.getElementById('page-topic')?.classList.remove('active');
+      document.getElementById('phoneFrame')?.classList.remove('record-detail-open');
+      switchTab('memory');
+    });
+  });
+  const moreBtn = document.getElementById('btnTopicMore');
+  const moreMenu = document.getElementById('topicMoreMenu');
+  const closeTopicMoreMenu = () => {
+    moreMenu?.classList.add('hidden');
+    moreBtn?.setAttribute('aria-expanded', 'false');
+  };
+  moreBtn?.addEventListener('click', event => {
+    event.stopPropagation();
+    const open = moreMenu?.classList.toggle('hidden') === false;
+    moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  document.getElementById('btnTopicDismiss')?.addEventListener('click', () => {
+    closeTopicMoreMenu();
+    state.knowledgeTopicDismissed = state.knowledgeTopicDismissed || [];
+    if (!state.knowledgeTopicDismissed.includes(topic.id)) state.knowledgeTopicDismissed.push(topic.id);
+    showToast('专题取消了，材料还在');
+    closeKnowledgeTopicPage();
+  });
+  document.getElementById('btnTopicKeepNote')?.addEventListener('click', () => {
+    closeTopicMoreMenu();
+    showToast('材料还留在知识库');
+  });
+  bindKbAskDock({
+    suggestId: 'btnTopicSuggest',
+    formId: 'topicAskForm',
+    inputId: 'topicAskInput',
+    onAsk: question => askLumiAboutTopic(topic, question)
+  });
+  document.addEventListener('click', closeTopicMoreMenu, { once: true });
+}
+
+function openKnowledgeTopicPage(topicId) {
+  if (!findFormedKnowledgeTopic(topicId)) return;
+  state.knowledgeTopicId = topicId;
+  state.knowledgePreviewId = null;
+  renderKnowledgeTopicPage();
+  const topicBody = document.getElementById('topicPageBody');
+  if (topicBody) topicBody.scrollTop = 0;
+  document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+  document.getElementById('page-topic')?.classList.add('active');
+  document.getElementById('phoneFrame')?.classList.add('record-detail-open');
+  document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+}
+
+function closeKnowledgeTopicPage() {
+  state.knowledgeTopicId = '';
+  const dock = document.getElementById('topicPageActions');
+  if (dock) dock.innerHTML = '';
+  document.getElementById('phoneFrame')?.classList.remove('record-detail-open');
+  switchTab('memory');
+}
+
+function ensureKnowledgeTopicDemo() {
+  const extras = [
+    {
+      id: 'kb-topic-tencent-hold',
+      folder: '研究',
+      name: '腾讯持仓说明.md',
+      kind: 'research',
+      status: 'ready',
+      topicIds: ['tp-tencent'],
+      source: '已用于回答',
+      updatedAt: '今天 10:00',
+      preview: '腾讯仓位接近上限，财报前先不加仓。'
+    },
+    {
+      id: 'kb-topic-tencent-earn',
+      folder: '研究',
+      name: '腾讯财报对照.md',
+      kind: 'research',
+      status: 'ready',
+      topicIds: ['tp-tencent'],
+      source: '已用于回答',
+      updatedAt: '今天 10:00',
+      preview: '对照上次买入理由，看财报后的广告和游戏收入还成不成立。'
+    },
+    {
+      id: 'kb-topic-house-progress',
+      folder: '研究',
+      name: '首付进度对照.md',
+      kind: 'research',
+      status: 'ready',
+      topicIds: ['tp-house'],
+      space: 'assets',
+      source: '已用于回答',
+      updatedAt: '今天 09:10',
+      preview: '2028 上半年首付 120 万，现在完成 82.2 万。'
+    },
+    {
+      id: 'kb-topic-house-monthly',
+      folder: '研究',
+      name: '每月可投入说明.md',
+      kind: 'research',
+      status: 'ready',
+      topicIds: ['tp-house'],
+      space: 'assets',
+      source: '已用于回答',
+      updatedAt: '今天 09:10',
+      preview: '每月能放进首付的部分，继续放短债。'
+    },
+    {
+      id: 'kb-topic-lemmic-intro',
+      folder: '已授权资料',
+      name: 'Lemmic 产品介绍.md',
+      kind: 'research',
+      status: 'ready',
+      topicIds: ['tp-lemmic'],
+      space: 'work',
+      source: 'Lemmic 网站知识库',
+      updatedAt: '今天 09:40',
+      preview: '智能研究助理和能力边界，对外口径和站内一致。'
+    },
+    {
+      id: 'kb-topic-lemmic-kb',
+      folder: '已授权资料',
+      name: '网站知识库说明.md',
+      kind: 'research',
+      status: 'ready',
+      topicIds: ['tp-lemmic'],
+      space: 'work',
+      source: 'Lemmic 网站知识库',
+      updatedAt: '今天 09:40',
+      preview: '网站与 App 共用一份个人资料，专题在 App 里自动整理。'
+    },
+    {
+      id: 'kb-topic-power',
+      folder: '研究',
+      name: '数据中心电价备忘.md',
+      kind: 'research',
+      status: 'ready',
+      topicIds: ['tp-power'],
+      source: '已用于回答',
+      updatedAt: '刚刚',
+      preview: '美国数据中心电价若继续涨，三家云厂商谁更受影响。只有这一份。'
+    }
+  ];
+  extras.forEach(file => {
+    if (!state.knowledgeLibrary.some(item => item.id === file.id)) state.knowledgeLibrary.unshift(file);
+  });
+}
+
+function leaveKnowledgePreview() {
+  const topicId = state.knowledgeTopicId;
+  state.knowledgePreviewId = null;
+  if (topicId && findFormedKnowledgeTopic(topicId)) {
+    openKnowledgeTopicPage(topicId);
+    return;
+  }
+  renderKnowledgePage();
+}
+
+function syncKnowledgePreviewChrome(previewOpen) {
+  const frame = document.getElementById('phoneFrame');
+  const showClientProfile = state.knowledgeFolder === 'clients' && state.clientProfileOpen;
+  const onSpace = state.knowledgeScreen === 'space' && !previewOpen && !showClientProfile;
+  const immersive = previewOpen || onSpace;
+
+  document.getElementById('knowledgePreviewHeader')?.classList.toggle('hidden', !previewOpen);
+  document.getElementById('knowledgeSpaceHeader')?.classList.toggle('hidden', !onSpace);
+  document.getElementById('memoryPageHeader')?.classList.toggle('hidden', previewOpen || showClientProfile || onSpace);
+  syncKnowledgeAskDock();
+
+  if (previewOpen && frame) frame.dataset.knowledgePreview = '1';
+  else if (frame?.dataset.knowledgePreview === '1') delete frame.dataset.knowledgePreview;
+
+  if (immersive) {
+    frame?.classList.add('record-detail-open');
+    return;
+  }
+  const detailOpen = ['page-topic', 'page-research', 'page-record', 'page-capture'].some(id => document.getElementById(id)?.classList.contains('active'));
+  if (!detailOpen) frame?.classList.remove('record-detail-open');
+}
+
+function lumiGuideHtml(text) {
+  return `
+    <div class="kb-guide">
+      <div class="kb-lumi" aria-hidden="true">
+        <div class="lumi-stage lh-mini">
+          <div class="lumi-avatar-3d">
+            <span class="lumi-aura"></span>
+            <span class="lumi-ring"></span>
+            <span class="lumi-disc">
+              <img src="assets/lumi-avatar.jpg" alt="" />
+              <span class="lumi-shine"></span>
+            </span>
+            <span class="lumi-spark s1"></span>
+            <span class="lumi-spark s2"></span>
+            <span class="lumi-spark s3"></span>
+          </div>
+        </div>
+      </div>
+      <p class="kb-hint-speech">${escapeHtml(text)}</p>
+    </div>`;
+}
+
+function knowledgeHoldGuide(records) {
+  if (!records.length) return '';
+  if (records.length === 1) return '这场沟通还在记录里。存进知识库之后，回答才能用上。';
+  return `还有 ${records.length} 条沟通还在记录里。存进知识库之后，回答才能用上。`;
+}
+
+function syncKnowledgeSearchBar() {
+  const open = state.knowledgeSearchOpen || !!state.knowledgeSearch.trim();
+  const preview = !!state.knowledgePreviewId;
+  const showClientProfile = state.knowledgeFolder === 'clients' && state.clientProfileOpen;
+  const onSpace = state.knowledgeScreen === 'space' && !preview && !showClientProfile;
+  const visible = open && !preview && !showClientProfile && !onSpace;
+  document.getElementById('knowledgeSearchBar')?.classList.toggle('hidden', !visible);
+  document.getElementById('btnKnowledgeSearch')?.classList.toggle('active', open);
+  const input = document.getElementById('knowledgeSearchInput');
+  if (input && document.activeElement !== input && input.value !== state.knowledgeSearch) {
+    input.value = state.knowledgeSearch;
+  }
 }
 
 function renderKnowledgePage() {
   const listView = document.getElementById('knowledgeListView');
   const previewView = document.getElementById('knowledgePreviewView');
   if (!listView || !previewView) return;
+  // 默认状态就带上专题示例，避免首页「最近更新的专题」空白
+  ensureKnowledgeTopicDemo();
   const preview = state.knowledgeLibrary.find(item => item.id === state.knowledgePreviewId);
-  document.getElementById('btnKnowledgeHint')?.classList.toggle('hidden', state.knowledgeHintOpen !== false || !!preview);
+  syncKnowledgePreviewChrome(!!preview);
+  syncKnowledgeSearchBar();
   if (preview) {
     listView.classList.add('hidden');
     previewView.classList.remove('hidden');
     const ready = preview.status === 'ready';
+    const pending = preview.status === 'pending';
+    const statusText = knowledgeStatusText(preview.status);
+    const metaParts = [statusText, preview.folder, preview.source, preview.updatedAt].filter(Boolean);
     previewView.innerHTML = `
-      <button type="button" class="kb-back" id="btnKnowledgeBack">‹ 返回资料</button>
       <article class="kb-preview">
-        <div class="kb-preview-top">
-          <span class="kb-status ${ready ? 'ready' : 'processing'}">${knowledgeStatusText(preview.status)}</span>
-          <span class="kb-folder">${escapeHtml(preview.folder)}</span>
-        </div>
-        <h2>${escapeHtml(preview.name)}</h2>
-        <p class="kb-source">${escapeHtml(preview.source)} · ${escapeHtml(preview.updatedAt)}</p>
+        <h2 class="kb-preview-title">${escapeHtml(preview.name)}</h2>
+        <p class="kb-preview-meta">${escapeHtml(metaParts.join(' · '))}</p>
         <div class="kb-body">${escapeHtml(preview.preview)}</div>
-        <button type="button" class="btn-solid-sm" id="btnKnowledgeAsk" ${ready ? '' : 'disabled'}>接着问</button>
-        ${ready ? '' : '<p class="kb-inline-note">解析完成前不能引用。</p>'}
+        ${pending || preview.sourceId ? `
+        <div class="card-btn-row">
+          ${pending ? '<button type="button" class="btn-solid-sm" id="btnKnowledgeCite">用于回答</button>' : ''}
+          ${preview.sourceId ? '<button type="button" class="btn-outline-sm" id="btnKnowledgeDismiss">不引用这份</button>' : ''}
+        </div>` : ''}
+        ${pending ? '<p class="kb-inline-note">点一下才用于回答。</p>' : ''}
+        ${!ready && !pending ? '<p class="kb-inline-note">解析完成前不能引用。</p>' : ''}
       </article>
     `;
-    document.getElementById('btnKnowledgeBack').addEventListener('click', () => {
+    document.getElementById('btnKnowledgeCite')?.addEventListener('click', () => {
+      preview.status = 'ready';
+      renderKnowledgePage();
+      showToast('这份可以用于回答了');
+    });
+    document.getElementById('btnKnowledgeDismiss')?.addEventListener('click', () => {
+      const skipped = state.knowledgeSkipped[preview.sourceId] || [];
+      if (!skipped.includes(preview.id)) skipped.push(preview.id);
+      state.knowledgeSkipped[preview.sourceId] = skipped;
+      state.knowledgeLibrary = state.knowledgeLibrary.filter(item => item.id !== preview.id);
       state.knowledgePreviewId = null;
       renderKnowledgePage();
+      showToast('已从知识库拿掉');
     });
-    document.getElementById('btnKnowledgeAsk').addEventListener('click', () => {
-      if (preview.status !== 'ready') {
-        showToast('还在解析，完成后再引用');
-        return;
-      }
-      const session = getActiveSession();
-      session.messages.push(
-        { id: `u-${Date.now()}`, role: 'user', time: nowTimeStr(), text: `就知识库里的「${preview.name}」接着问` },
-        { id: `a-${Date.now() + 1}`, role: 'assistant', time: nowTimeStr(), text: `已带上「${preview.name}」。这份资料来自${preview.source}。${preview.preview}` }
-      );
-      state.knowledgePreviewId = null;
-      switchTab('chat');
-      showToast('已带上这份资料');
-    });
+    syncKnowledgeAskDock();
     return;
   }
 
   previewView.classList.add('hidden');
   listView.classList.remove('hidden');
-  const autoOn = !!state.settings.knowledgeAutoSave;
   const q = state.knowledgeSearch.trim().toLowerCase();
-  const folders = [...new Set(state.knowledgeLibrary.map(item => item.folder))];
-  const chipIds = ['all'];
-  if (folders.includes('研究')) chipIds.push('研究');
-  chipIds.push('clients');
-  folders.filter(folder => folder !== '研究').forEach(folder => chipIds.push(folder));
+  const spaces = knowledgeSpaceCatalog();
   const showingClients = state.knowledgeFolder === 'clients';
+  const activeSpace = state.knowledgeFolder || 'invest';
+  const topicGroups = showingClients ? [] : knowledgeTopicGroups();
+  const formedTopics = topicGroups.filter(topic => topic.files.length >= 2);
+  if (state.knowledgeTopicId && !formedTopics.some(topic => topic.id === state.knowledgeTopicId)) state.knowledgeTopicId = '';
   const files = showingClients ? [] : state.knowledgeLibrary.filter(item => {
-    const matchFolder = state.knowledgeFolder === 'all' || item.folder === state.knowledgeFolder;
+    const matchSpace = knowledgeFileSpace(item) === activeSpace;
     const matchText = !q || item.name.toLowerCase().includes(q);
-    return matchFolder && matchText;
+    return matchSpace && matchText;
   });
   const unsavedMinutes = state.personalCommunications.filter(record => !record.clientId && !state.knowledgeLibrary.some(item => item.recordId === record.id));
-  const hintOpen = state.knowledgeHintOpen !== false;
-  const hintSpeech = autoOn
-    ? '这里的资料和网站是同一份。Notion 笔记和 Google Drive 文件夹接过来之后，我可以帮你整理知识图谱，回答时直接用上。挑几份就行。自动收入开着。'
-    : '这里的资料和网站是同一份。把 Notion 笔记和 Google Drive 文件夹接过来，我可以帮你整理知识图谱，回答时直接用上。挑几份就行。自动收入还关着。';
-  listView.innerHTML = `
-    ${hintOpen ? `
-    <article class="kb-hint-card">
-      <div class="kb-hint-head">
-        <div class="kb-lumi" aria-hidden="true">
-          <div class="lumi-stage lh-mini">
-            <div class="lumi-avatar-3d">
-              <span class="lumi-aura"></span>
-              <span class="lumi-ring"></span>
-              <span class="lumi-disc">
-                <img src="assets/lumi-avatar.jpg" alt="" />
-                <span class="lumi-shine"></span>
-              </span>
-              <span class="lumi-spark s1"></span>
-              <span class="lumi-spark s2"></span>
-              <span class="lumi-spark s3"></span>
-            </div>
-          </div>
-        </div>
-        <p class="kb-hint-speech">${hintSpeech}</p>
-      </div>
-      <div class="kb-source-list">
-        ${knowledgeSourceCatalog().map(knowledgeSourceRow).join('')}
-      </div>
-      <div class="kb-hint-actions">
-        <button type="button" class="text-action-btn" id="btnKnowledgeSettings">${autoOn ? '去设置关闭' : '去设置开启'}</button>
-        <button type="button" class="btn-outline-sm" id="btnKnowledgeHintDismiss">知道了</button>
-      </div>
-    </article>` : ''}
-    <div class="memory-search-row">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <circle cx="11" cy="11" r="7" />
-        <path d="m20 20-3.5-3.5" />
-      </svg>
-      <input type="text" id="knowledgeSearchInput" placeholder="搜索资料名称..." value="${escapeHtml(state.knowledgeSearch)}" />
-    </div>
-    <div class="filter-tabs" id="knowledgeFolderTabs">
-      ${chipIds.map(folder => `<button type="button" class="filter-chip ${state.knowledgeFolder === folder ? 'active' : ''}" data-kb-folder="${escapeHtml(folder)}">${folder === 'all' ? '全部' : folder === 'clients' ? '客户' : escapeHtml(folder)}</button>`).join('')}
-    </div>
-    ${showingClients ? '<div class="card-stack" id="kbClientList"></div>' : `${unsavedMinutes.map(record => `
-      <article class="kb-hold">
-        <div>
-          <div class="kb-hold-title">${escapeHtml(getRecordTitle(record))}</div>
-          <p>个人纪要还在沟通记录里。</p>
-        </div>
-        <button type="button" class="btn-outline-sm" data-kb-save-record="${record.id}">存进知识库</button>
-      </article>
-    `).join('')}
+  const organize = knowledgeOrganizeStats();
+  const recentTopics = knowledgeRecentTopics(3);
+  const recentFiles = knowledgeRecentFiles(4);
+  const onHome = state.knowledgeScreen !== 'space';
+
+  const searchHtml = q ? `
+    <div class="kb-block-head"><h2 class="kb-block-title">搜索结果</h2></div>
     <div class="card-stack">
-      ${files.length ? files.map(file => `
-        <button type="button" class="kb-row" data-kb-open="${file.id}">
-          <span class="kb-status ${file.status === 'ready' ? 'ready' : 'processing'}">${knowledgeStatusText(file.status)}</span>
-          <span class="kb-row-body">
-            <span class="kb-row-name">${escapeHtml(file.name)}</span>
-            <span class="kb-row-meta">${escapeHtml(file.folder)} · ${escapeHtml(file.source)}</span>
+      ${state.knowledgeLibrary.filter(item => item.name.toLowerCase().includes(q)).length ? state.knowledgeLibrary.filter(item => item.name.toLowerCase().includes(q)).map(file => `
+        <button type="button" class="kb-recent-file" data-kb-open="${file.id}">
+          <span class="kb-recent-file-icon" aria-hidden="true">📄</span>
+          <span class="kb-recent-file-copy">
+            <strong>${escapeHtml(file.name)}</strong>
+            <small>${escapeHtml(knowledgeSpaceLabel(knowledgeFileSpace(file)))} · ${escapeHtml(file.source)}</small>
           </span>
         </button>
       `).join('') : '<div class="memory-card" style="text-align:center;color:var(--text-muted);padding:24px;">没有匹配的资料。</div>'}
-    </div>`}
-  `;
-  document.getElementById('btnKnowledgeSettings')?.addEventListener('click', () => openSettings('memory', 'assistant'));
-  document.getElementById('btnKnowledgeHintDismiss')?.addEventListener('click', () => {
-    state.knowledgeHintOpen = false;
-    renderKnowledgePage();
+    </div>` : '';
+
+  const homeHtml = onHome && !q ? `
+    ${renderKnowledgeConnectZone()}
+    <section class="kb-ai-strip">
+      <div class="kb-ai-strip-top">
+        <div class="kb-ai-strip-copy">
+          <strong>知识整理</strong>
+          <p>${escapeHtml(knowledgeOrganizeLead(organize))}</p>
+        </div>
+        <button type="button" class="kb-link-action" data-kb-open-organize>查看整理结果 →</button>
+      </div>
+      ${unsavedMinutes.length ? `
+      <div class="kb-ai-strip-pending">
+        ${lumiGuideHtml(knowledgeHoldGuide(unsavedMinutes))}
+        ${unsavedMinutes.map(record => `
+          <article class="kb-hold">
+            <div>
+              <div class="kb-hold-title">${escapeHtml(getRecordTitle(record))}</div>
+              <p>还没存进知识库。</p>
+            </div>
+            <button type="button" class="btn-outline-sm" data-kb-save-record="${record.id}">存进知识库</button>
+          </article>
+        `).join('')}
+      </div>` : ''}
+    </section>
+    <div class="kb-block-head">
+      <h2 class="kb-block-title">知识空间</h2>
+      <button type="button" class="kb-link-action" id="btnCreateKnowledgeSpaceHome">新建</button>
+    </div>
+    <div class="kb-space-grid">
+      ${spaces.map(space => {
+        const stats = knowledgeSpaceStats(space.id);
+        return `
+        <button type="button" class="kb-space-card" data-kb-space="${space.id}">
+          <span class="kb-space-icon">${knowledgeSpaceIconHtml(space.icon)}</span>
+          <strong>${escapeHtml(space.label)}</strong>
+          <small>${stats.topics} 个专题</small>
+        </button>`;
+      }).join('')}
+    </div>
+    <section class="kb-block">
+      <div class="kb-block-head">
+        <h2 class="kb-block-title">最近更新的专题</h2>
+        <button type="button" class="kb-link-action" data-kb-open-organize>查看全部 →</button>
+      </div>
+      <div class="kb-recent-list">
+        ${recentTopics.length ? recentTopics.map(topic => `
+          <button type="button" class="kb-recent-topic" data-kb-topic="${topic.id}">
+            <span class="kb-recent-topic-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16v12H4z"/><path d="M4 9h16"/></svg>
+            </span>
+            <span class="kb-recent-topic-copy">
+              <strong>${escapeHtml(topic.name)}</strong>
+              <small>${topic.files.length} 份资料 · ${escapeHtml(knowledgeSpaceLabel(knowledgeTopicSpace(topic)))}</small>
+            </span>
+            <span class="kb-recent-tag">${escapeHtml(topic.kind)}</span>
+          </button>
+        `).join('') : '<p class="kb-empty-note">还没有收成专题的材料。</p>'}
+      </div>
+    </section>
+  <section class="kb-block">
+      <div class="kb-block-head">
+        <h2 class="kb-block-title">最近添加的资料</h2>
+        <button type="button" class="kb-link-action" data-kb-open-recent-files>查看全部 →</button>
+      </div>
+      <div class="kb-recent-list">
+        ${recentFiles.length ? recentFiles.map(file => `
+          <button type="button" class="kb-recent-file" data-kb-open="${file.id}">
+            <span class="kb-recent-file-icon" aria-hidden="true">📄</span>
+            <span class="kb-recent-file-copy">
+              <strong>${escapeHtml(file.name)}</strong>
+              <small>${escapeHtml(topicFileSubtitle(file))}</small>
+            </span>
+          </button>
+        `).join('') : '<p class="kb-empty-note">还没有资料。</p>'}
+      </div>
+    </section>` : '';
+
+  const spaceTopics = formedTopics.filter(topic => knowledgeTopicSpace(topic) === activeSpace);
+  const spaceTitle = document.getElementById('knowledgeSpaceTitle');
+  if (spaceTitle) spaceTitle.textContent = knowledgeSpaceLabel(activeSpace);
+  const spaceHtml = !onHome && !q ? `
+    <section class="kb-block kb-space-summary" aria-label="AI 总结">
+      <p class="kb-space-summary-body">${escapeHtml(knowledgeSpaceSummary(activeSpace))}</p>
+    </section>
+    ${!showingClients && spaceTopics.length ? `
+    <section class="kb-block">
+      <h3 class="kb-section-title">专题</h3>
+      <div class="kb-ahead kb-ahead-topics">
+      ${spaceTopics.map(topic => `
+        <article class="kb-topic">
+          <button type="button" class="kb-topic-open" data-kb-topic="${topic.id}">
+            <span class="kb-status ready">${escapeHtml(topic.kind)}</span>
+            <span class="kb-topic-copy">
+              <strong>${escapeHtml(topic.name)}</strong>
+              <small>${escapeHtml(knowledgeTopicMeta(topic))}</small>
+            </span>
+          </button>
+          <button type="button" class="kb-topic-dismiss" data-kb-topic-dismiss="${topic.id}">取消专题</button>
+        </article>
+      `).join('')}
+      </div>
+    </section>` : ''}
+    ${showingClients ? '<div class="card-stack" id="kbClientList"></div>' : `
+    <section class="kb-block">
+      <h3 class="kb-section-title">全部资料</h3>
+      <div class="card-stack">
+      ${files.length ? files.map(file => `
+        <button type="button" class="kb-row" data-kb-open="${file.id}">
+          <span class="kb-status ${knowledgeStatusClass(file.status)}">${knowledgeStatusText(file.status)}</span>
+          <span class="kb-row-body">
+            <span class="kb-row-name">${escapeHtml(file.name)}</span>
+            <span class="kb-row-meta">${escapeHtml(knowledgeSpaceLabel(knowledgeFileSpace(file)))} · ${escapeHtml(file.source)}</span>
+          </span>
+        </button>
+      `).join('') : `<div class="memory-card" style="text-align:center;color:var(--text-muted);padding:24px;">「${escapeHtml(knowledgeSpaceLabel(activeSpace))}」里还没有资料。</div>`}
+      </div>
+    </section>`}
+  ` : '';
+
+  listView.innerHTML = q ? `${renderKnowledgeConnectZone()}${searchHtml}` : (onHome ? homeHtml : spaceHtml);
+  if (listView.querySelector('.kb-connect-bar, .kb-add-panel')) bindKnowledgeConnectZone(listView);
+  listView.querySelectorAll('[data-kb-open-organize]').forEach(btn => {
+    btn.addEventListener('click', () => openKnowledgeSpace('invest'));
   });
-  listView.querySelectorAll('[data-kb-source]').forEach(btn => {
-    btn.addEventListener('click', () => openKnowledgeSourceSheet(btn.dataset.kbSource));
+  listView.querySelector('[data-kb-open-recent-files]')?.addEventListener('click', () => openKnowledgeSpace('invest'));
+  listView.querySelectorAll('[data-kb-topic]').forEach(btn => {
+    btn.addEventListener('click', () => openKnowledgeTopicPage(btn.dataset.kbTopic));
   });
-  const searchInput = document.getElementById('knowledgeSearchInput');
-  searchInput.addEventListener('input', () => {
-    state.knowledgeSearch = searchInput.value;
-    renderKnowledgePage();
-    const next = document.getElementById('knowledgeSearchInput');
-    if (next) {
-      next.focus();
-      const end = next.value.length;
-      next.setSelectionRange(end, end);
-    }
-  });
-  listView.querySelectorAll('[data-kb-folder]').forEach(btn => {
+  listView.querySelectorAll('[data-kb-topic-dismiss]').forEach(btn => {
     btn.addEventListener('click', () => {
-      state.knowledgeFolder = btn.dataset.kbFolder;
-      renderKnowledgePage();
+      state.knowledgeTopicDismissed = state.knowledgeTopicDismissed || [];
+      if (!state.knowledgeTopicDismissed.includes(btn.dataset.kbTopicDismiss)) {
+        state.knowledgeTopicDismissed.push(btn.dataset.kbTopicDismiss);
+      }
+      if (state.knowledgeTopicId === btn.dataset.kbTopicDismiss) state.knowledgeTopicId = '';
+      showToast('专题取消了，材料还在');
+      if (document.getElementById('page-topic')?.classList.contains('active')) closeKnowledgeTopicPage();
+      else renderKnowledgePage();
     });
+  });
+  listView.querySelector('#btnCreateKnowledgeSpaceHome')?.addEventListener('click', openCreateKnowledgeSpaceSheet);
+  listView.querySelectorAll('[data-kb-space]').forEach(btn => {
+    btn.addEventListener('click', () => openKnowledgeSpace(btn.dataset.kbSpace));
   });
   listView.querySelectorAll('[data-kb-open]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -3683,6 +5484,7 @@ function renderKnowledgePage() {
     });
   });
   if (showingClients) renderClientsPage(listView.querySelector('#kbClientList'));
+  syncKnowledgeAskDock();
 }
 
 function renderMemoryPage() {
@@ -3749,6 +5551,8 @@ function setConnectorConnected(conn, connected) {
   logAudit('授权', `${connected ? '开启' : '断开'}「${conn.name}」数据授权`, connected ? `授权范围：${conn.perms.map(p => p.label).join('；')}` : '已停止同步，后续建议将排除该来源', '依据：关于我里的连接开关');
   if (connected && conn.id === 'conn-mail') {
     conn.summary = '已连接邮箱 · 会前邮件和需要跟进的来信';
+  } else if (connected && conn.id === 'conn-plaid') {
+    conn.summary = '已连接 Plaid · 证券与银行账户只读';
   } else if (connected && conn.id === 'conn-notion') {
     conn.summary = '已绑定《我的投资复盘库》· 支持同步周报与盈亏笔记';
   }
@@ -4901,6 +6705,10 @@ function renderSettingsPage() {
           <span class="settings-label">账号管理</span>
           <span class="settings-value">${escapeHtml(loginAccountLabel())}</span>
         </button>
+        <button type="button" class="settings-row" id="btnResetPassword">
+          <span class="settings-label">重置密码</span>
+          <span class="settings-value">邮箱登录可用</span>
+        </button>
         <button type="button" class="settings-row settings-logout" id="btnLogout">退出登录</button>
         <button type="button" class="settings-row settings-logout" id="btnDeleteAccount">注销账户</button>
       </div>
@@ -4916,7 +6724,18 @@ function renderSettingsPage() {
     </div>
   `;
 
-  body.innerHTML = scope === 'account' ? accountHtml : assistantHtml;
+  const assistantWithAccountHtml = `${assistantHtml}
+    <div class="settings-group">
+      <div class="settings-group-title">账号安全</div>
+      <div class="settings-card">
+        <button type="button" class="settings-row" id="btnResetPassword">
+          <span class="settings-label">重置密码</span>
+          <span class="settings-value">邮箱登录可用</span>
+        </button>
+      </div>
+    </div>`;
+
+  body.innerHTML = scope === 'account' ? accountHtml : assistantWithAccountHtml;
   bindSettingsPageEvents();
   bindConnectorControls(body);
 }
@@ -5010,8 +6829,8 @@ function openAccountSheet() {
       <input class="field-input" id="accountNameInput" maxlength="12" value="${escapeHtml(name)}" placeholder="以后怎么称呼你" />
     </div>
     <button type="button" class="btn-solid-sm settings-sheet-btn" id="btnSaveAccountName">保存称呼</button>
-    <button type="button" class="btn-outline-sm settings-sheet-btn" id="btnAccountPassword">修改密码</button>
-    <p class="settings-hint">原型只记住登录方式和称呼，不保存密码。</p>
+    <button type="button" class="btn-outline-sm settings-sheet-btn" id="btnAccountPassword">重置密码</button>
+    <p class="settings-hint">原型只记住登录方式和称呼，不保存真实密码。</p>
   `;
   openSheet('账号管理', html);
   document.getElementById('btnSaveAccountName').addEventListener('click', () => {
@@ -5023,8 +6842,65 @@ function openAccountSheet() {
     acceptGreetingName(next);
     closeSheet();
   });
-  document.getElementById('btnAccountPassword').addEventListener('click', () => {
-    showToast('原型里不保存密码');
+  document.getElementById('btnAccountPassword').addEventListener('click', openResetPasswordSheet);
+}
+
+/** 设置里的重置密码（演示流程）。 */
+function openResetPasswordSheet() {
+  const account = loginAccountLabel();
+  if (account === 'Google' || account === 'Apple') {
+    openSheet(
+      '重置密码',
+      `<p class="rich-card-desc">当前是 ${escapeHtml(account)} 登录，密码由 ${escapeHtml(account)} 管理。请到 ${escapeHtml(account)} 账号设置里重置。</p>
+       <button type="button" class="btn-solid-sm settings-sheet-btn" id="btnCloseResetPassword">知道了</button>`
+    );
+    document.getElementById('btnCloseResetPassword')?.addEventListener('click', closeSheet);
+    return;
+  }
+  if (account === '未登录') {
+    showToast('请先登录后再重置密码');
+    return;
+  }
+  openSheet(
+    '重置密码',
+    `<p class="rich-card-desc">将为「${escapeHtml(account)}」设置新密码。原型不会把密码发到服务器。</p>
+     <div class="field-group">
+       <label class="field-label" for="resetPasswordCurrent">当前密码</label>
+       <input class="field-input" id="resetPasswordCurrent" type="password" autocomplete="current-password" placeholder="输入当前密码" />
+     </div>
+     <div class="field-group">
+       <label class="field-label" for="resetPasswordNew">新密码</label>
+       <input class="field-input" id="resetPasswordNew" type="password" autocomplete="new-password" placeholder="至少 8 位" />
+     </div>
+     <div class="field-group">
+       <label class="field-label" for="resetPasswordConfirm">确认新密码</label>
+       <input class="field-input" id="resetPasswordConfirm" type="password" autocomplete="new-password" placeholder="再输入一次" />
+     </div>
+     <button type="button" class="btn-solid-sm settings-sheet-btn" id="btnConfirmResetPassword">确认重置</button>
+     <p class="settings-hint">正式版会发送验证码或跳转安全校验；此处仅演示交互。</p>`
+  );
+  document.getElementById('btnConfirmResetPassword')?.addEventListener('click', () => {
+    const current = String(document.getElementById('resetPasswordCurrent')?.value || '');
+    const next = String(document.getElementById('resetPasswordNew')?.value || '');
+    const confirm = String(document.getElementById('resetPasswordConfirm')?.value || '');
+    if (!current) {
+      showToast('先填写当前密码');
+      return;
+    }
+    if (next.length < 8) {
+      showToast('新密码至少 8 位');
+      return;
+    }
+    if (next !== confirm) {
+      showToast('两次新密码不一致');
+      return;
+    }
+    if (next === current) {
+      showToast('新密码不能与当前密码相同');
+      return;
+    }
+    closeSheet();
+    showToast('密码已重置（演示）');
   });
 }
 
@@ -5064,6 +6940,7 @@ function deleteAccount() {
 
 function bindSettingsPageEvents() {
   document.getElementById('btnAccountManage')?.addEventListener('click', openAccountSheet);
+  document.getElementById('btnResetPassword')?.addEventListener('click', openResetPasswordSheet);
   document.getElementById('btnLogout')?.addEventListener('click', () => {
     openSheet(
       '退出登录',
@@ -5245,11 +7122,36 @@ function initEvents() {
     }
   });
   document.getElementById('btnOpenSettingsMemory').addEventListener('click', () => openSettings('memory'));
-  document.getElementById('btnKnowledgeHint')?.addEventListener('click', () => {
-    state.knowledgeHintOpen = true;
+  document.getElementById('btnKnowledgeSearch')?.addEventListener('mousedown', event => {
+    event.preventDefault();
+  });
+  document.getElementById('btnKnowledgeSearch')?.addEventListener('click', () => {
+    const open = state.knowledgeSearchOpen || !!state.knowledgeSearch.trim();
+    if (open) {
+      state.knowledgeSearchOpen = false;
+      state.knowledgeSearch = '';
+      renderKnowledgePage();
+      return;
+    }
+    state.knowledgeSearchOpen = true;
+    renderKnowledgePage();
+    document.getElementById('knowledgeSearchInput')?.focus();
+  });
+  document.getElementById('knowledgeSearchInput')?.addEventListener('input', event => {
+    state.knowledgeSearch = event.target.value;
     renderKnowledgePage();
   });
+  document.getElementById('knowledgeSearchInput')?.addEventListener('blur', event => {
+    if (event.target.value.trim()) return;
+    state.knowledgeSearchOpen = false;
+    state.knowledgeSearch = '';
+    syncKnowledgeSearchBar();
+  });
   document.getElementById('btnRecordBack').addEventListener('click', closeRecordPage);
+  document.getElementById('btnResearchBack')?.addEventListener('click', closeResearchPage);
+  document.getElementById('btnTopicBack')?.addEventListener('click', closeKnowledgeTopicPage);
+  document.getElementById('btnKnowledgeBack')?.addEventListener('click', leaveKnowledgePreview);
+  document.getElementById('btnKnowledgeSpaceBack')?.addEventListener('click', leaveKnowledgeSpaceToHome);
   document.getElementById('btnSettingsBack').addEventListener('click', () => {
     switchTab(state.settingsReturnTab || 'chat');
   });
@@ -5307,6 +7209,13 @@ function initEvents() {
 
   // 右侧 PC 评审快捷演示按钮
   document.getElementById('demoRestart').addEventListener('click', restartDemo);
+  document.getElementById('demoAskResearch').addEventListener('click', () => {
+    if (state.activeClientId !== 'self') switchClient('self');
+    state.activeSessionId = 'sess-main';
+    switchTab('chat');
+    handleUserChatSubmit('如果美国数据中心电价继续涨，微软、亚马逊和谷歌谁更受影响？看2027到2028年的资本开支和自由现金流。');
+  });
+
   document.getElementById('demoCreateTask').addEventListener('click', () => {
     switchTab('chat');
     handleUserChatSubmit('帮我盯住苹果(AAPL)跌破210美元提醒我，每月10号提醒我定投4000元标普500');
@@ -5332,7 +7241,7 @@ function initEvents() {
     createNewChatSession('手头新到账20万闲钱，买高股息红利基金还是纯债基金？请按我的情况对比');
   });
 
-  document.getElementById('demoScheduleHabits').addEventListener('click', () => {
+  document.getElementById('demoMemoryModule').addEventListener('click', () => {
     if (state.activeClientId !== 'self') switchClient('self');
     const samples = [
       { id: 'mem-sched-quiet', title: '周日晚间不打扰', content: '周日 20:00 之后不推送，除非有必须当天决定的事。' },
@@ -5344,9 +7253,10 @@ function initEvents() {
       state.memories.push(mkMemory(item.id, 'schedule', item.title, item.content, '对话自动提炼', 1, '今天'));
     });
     state.aboutMemoryOpen = true;
-    state.highlightedMemoryId = 'mem-sched-quiet';
+    state.highlightedMemoryId = '';
+    state.memorySearch = '';
     switchTab('about');
-    showToast('日程和习惯单独记在「日程与习惯」');
+    showToast('已打开记忆模块');
   });
 
   document.getElementById('demoConnectorSync').addEventListener('click', () => {
@@ -5392,10 +7302,16 @@ function initEvents() {
     showToast('连接应用在关于我');
   });
   document.getElementById('demoKnowledge').addEventListener('click', () => {
+    if (state.activeClientId !== 'self') switchClient('self');
+    ensureKnowledgeTopicDemo();
     state.memorySubTab = 'knowledge';
+    state.knowledgeFolder = 'invest';
+    state.knowledgeScreen = 'home';
     state.knowledgePreviewId = null;
+    state.knowledgeTopicId = '';
+    state.clientProfileOpen = false;
     switchTab('memory');
-    showToast('这是和网站同一份知识库');
+    showToast('知识库首页已打开，专题示例也加上了');
   });
   document.getElementById('demoCreateClient').addEventListener('click', () => {
     switchTab('chat');
@@ -5448,6 +7364,49 @@ function showLoginEmail() {
   document.getElementById('loginEmail')?.focus();
 }
 
+function needsShareAccessGate() {
+  const host = (location.hostname || '').toLowerCase();
+  return host === 'lijie-p.github.io' || host.endsWith('.github.io');
+}
+
+function initShareAccessGate() {
+  const gate = document.getElementById('shareAccessGate');
+  const form = document.getElementById('shareAccessForm');
+  const input = document.getElementById('shareAccessInput');
+  const error = document.getElementById('shareAccessError');
+  if (!gate || !form || !needsShareAccessGate()) {
+    gate?.classList.add('hidden');
+    return;
+  }
+  let unlocked = false;
+  try {
+    unlocked = sessionStorage.getItem(SHARE_ACCESS_KEY) === '1';
+  } catch (_) {
+    // 隐私模式等不可用时每次需输入密码。
+  }
+  if (unlocked) {
+    gate.classList.add('hidden');
+    return;
+  }
+  gate.classList.remove('hidden');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const value = (input?.value || '').trim();
+    if (value !== SHARE_ACCESS_CODE) {
+      error?.classList.remove('hidden');
+      return;
+    }
+    error?.classList.add('hidden');
+    try {
+      sessionStorage.setItem(SHARE_ACCESS_KEY, '1');
+    } catch (_) {
+      // 无法写入时仍放行本次浏览。
+    }
+    gate.classList.add('hidden');
+  });
+  input?.focus();
+}
+
 function initLoginGate() {
   const gate = document.getElementById('loginGate');
   const form = document.getElementById('loginForm');
@@ -5492,5 +7451,6 @@ applySavedGreetingName();
 initEvents();
 initLumiAvatar();
 renderAll();
+initShareAccessGate();
 initWelcomeGate();
 initLoginGate();

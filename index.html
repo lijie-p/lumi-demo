@@ -6,9 +6,22 @@
   <title>Lumi · 个人财务与日程助理 App 原型</title>
   <link rel="icon" type="image/jpeg" href="assets/lumi-avatar.jpg" />
   <link rel="apple-touch-icon" href="assets/lumi-avatar.jpg" />
-  <link rel="stylesheet" href="styles.css?v=kb65" />
+  <link rel="stylesheet" href="styles.css?v=kb142" />
 </head>
 <body>
+  <section class="share-access-gate hidden" id="shareAccessGate" aria-labelledby="shareAccessTitle">
+    <div class="share-access-card">
+      <img class="share-access-logo" src="assets/lumi-avatar.jpg" alt="" width="56" height="56" />
+      <h1 id="shareAccessTitle">Lumi 演示</h1>
+      <p class="share-access-lead">请输入访问密码后继续</p>
+      <form class="share-access-form" id="shareAccessForm">
+        <label class="field-label" for="shareAccessInput">访问密码</label>
+        <input class="field-input" id="shareAccessInput" type="password" inputmode="numeric" autocomplete="off" placeholder="四位数字" />
+        <p class="share-access-error hidden" id="shareAccessError">密码不正确</p>
+        <button type="submit" class="btn-solid-sm share-access-submit">进入演示</button>
+      </form>
+    </div>
+  </section>
   <div class="showcase-layout">
     <!-- 左侧：温暖移动端手机原型外壳 -->
     <main class="device-stage">
@@ -162,9 +175,6 @@
             </header>
 
             <div class="scroll-body">
-              <!-- 任务汇总看板 -->
-              <div class="task-summary-grid" id="taskSummaryGrid"></div>
-
               <!-- 筛选胶囊 -->
               <div class="filter-tabs" id="taskFilterTabs">
                 <button class="filter-chip active" data-filter="all">全部</button>
@@ -216,12 +226,13 @@
             <header class="app-header" id="memoryPageHeader">
               <div>
                 <h1 class="page-title">知识库</h1>
-                <p class="page-subtitle" id="memSubtitle">与 Lemmic 网站同一份个人资料</p>
+                <p class="page-subtitle" id="memSubtitle">统一管理你的个人知识</p>
               </div>
               <div class="header-actions">
-                <button class="icon-btn hidden" id="btnKnowledgeHint" type="button" title="知识库说明" aria-label="知识库说明">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z" />
+                <button class="icon-btn" id="btnKnowledgeSearch" type="button" title="搜索" aria-label="搜索资料">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
                   </svg>
                 </button>
                 <button class="icon-btn" id="btnOpenSettingsMemory" title="设置" aria-label="设置">
@@ -231,6 +242,32 @@
                   </svg>
                 </button>
               </div>
+            </header>
+            <div class="kb-search-bar hidden" id="knowledgeSearchBar">
+              <div class="memory-search-row">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input type="text" id="knowledgeSearchInput" placeholder="搜索资料名称..." />
+              </div>
+            </div>
+            <header class="app-header knowledge-preview-header hidden" id="knowledgePreviewHeader">
+              <button class="icon-btn" id="btnKnowledgeBack" type="button" aria-label="返回">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+            </header>
+            <header class="app-header kb-topic-header knowledge-space-header hidden" id="knowledgeSpaceHeader">
+              <div class="kb-topic-header-top">
+                <button class="icon-btn kb-detail-back" id="btnKnowledgeSpaceBack" type="button" aria-label="返回知识库">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m15 18-6-6 6-6" />
+                  </svg>
+                </button>
+              </div>
+              <h1 class="kb-topic-page-title" id="knowledgeSpaceTitle">知识空间</h1>
             </header>
 
             <div class="scroll-body">
@@ -274,6 +311,7 @@
                 <div id="knowledgePreviewView" class="hidden"></div>
               </div>
             </div>
+            <div class="research-page-dock kb-ask-dock hidden" id="knowledgeAskDock"></div>
           </section>
 
           <!-- ==================== 关于我：个人记忆与连接应用 ==================== -->
@@ -345,6 +383,50 @@
             <div class="scroll-body" id="recordPageBody"></div>
           </section>
 
+          <!-- ==================== 页面：研究结果（写完的长文，隐藏底部导航） ==================== -->
+          <section class="page" id="page-research" aria-label="研究结果">
+            <header class="app-header settings-header">
+              <button class="icon-btn" id="btnResearchBack" type="button" aria-label="返回">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+              <h1 class="page-title settings-title" id="researchPageTitle">研究结果</h1>
+              <span class="settings-header-spacer" aria-hidden="true"></span>
+            </header>
+            <div class="scroll-body" id="researchPageBody"></div>
+            <div class="research-page-dock" id="researchPageActions"></div>
+          </section>
+
+          <!-- ==================== 页面：知识专题详情 ==================== -->
+          <section class="page" id="page-topic" aria-label="专题详情">
+            <header class="app-header kb-topic-header" id="topicPageHeader">
+              <div class="kb-topic-header-top">
+                <button class="icon-btn kb-detail-back" id="btnTopicBack" type="button" aria-label="返回">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m15 18-6-6 6-6" />
+                  </svg>
+                </button>
+                <div class="kb-topic-more-wrap">
+                  <button class="icon-btn kb-detail-back" id="btnTopicMore" type="button" aria-label="更多操作" aria-expanded="false" aria-haspopup="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <circle cx="5" cy="12" r="1.6" />
+                      <circle cx="12" cy="12" r="1.6" />
+                      <circle cx="19" cy="12" r="1.6" />
+                    </svg>
+                  </button>
+                  <div class="kb-topic-more-menu hidden" id="topicMoreMenu" role="menu">
+                    <button type="button" class="kb-topic-more-item" id="btnTopicDismiss" role="menuitem">这些先不归在一起</button>
+                    <button type="button" class="kb-topic-more-item" id="btnTopicKeepNote" role="menuitem">材料还留在知识库</button>
+                  </div>
+                </div>
+              </div>
+              <h1 class="kb-topic-page-title" id="topicPageTitle">专题</h1>
+            </header>
+            <div class="scroll-body" id="topicPageBody"></div>
+            <div class="research-page-dock" id="topicPageActions"></div>
+          </section>
+
           <!-- ==================== 页面 7：沟通录制（独立页面，隐藏底部导航） ==================== -->
           <section class="page" id="page-capture" aria-label="记录沟通">
             <header class="app-header settings-header">
@@ -379,8 +461,8 @@
         <nav class="bottom-nav" id="bottomNav" aria-label="主导航">
           <button class="nav-item active" data-tab="chat" aria-label="对话">
             <span class="nav-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
               </svg>
               <span class="nav-badge hidden" id="navChatBadge">0</span>
             </span>
@@ -389,9 +471,9 @@
 
           <button class="nav-item" data-tab="tasks" aria-label="任务">
             <span class="nav-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="4" width="18" height="16" rx="3" />
-                <path d="m8.5 12 2.2 2.2 4.8-4.8" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 11l3 3L22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
               </svg>
               <span class="nav-badge" id="navTaskBadge">2</span>
             </span>
@@ -400,9 +482,10 @@
 
           <button class="nav-item" data-tab="memory" aria-label="知识库">
             <span class="nav-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2a7 7 0 0 0-7 7c0 2.5 1.3 4.7 3.3 6 .4.3.7.8.7 1.3V18a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-1.7c0-.5.3-1 .7-1.3 2-1.3 3.3-3.5 3.3-6a7 7 0 0 0-7-7Z" />
-                <path d="M9.5 22h5" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+                <path d="M9 18h6" />
+                <path d="M10 22h4" />
               </svg>
             </span>
             <span class="nav-label">知识库</span>
@@ -410,9 +493,9 @@
 
           <button class="nav-item" data-tab="about" aria-label="关于我">
             <span class="nav-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="8" r="3.2" />
-                <path d="M5 19.2c1.2-2.6 3.6-4 7-4s5.8 1.4 7 4" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M20 21a8 8 0 0 0-16 0" />
               </svg>
             </span>
             <span class="nav-label">关于我</span>
@@ -551,51 +634,55 @@
             <span class="demo-btn-title">1. 看对话里的主动推送</span>
             <span class="demo-btn-desc">Lumi 先把会前、到期和需要决定的事说出来，可以有用、先这样或接着说</span>
           </button>
+          <button class="demo-btn" id="demoAskResearch">
+            <span class="demo-btn-title">2. 对话里提问</span>
+            <span class="demo-btn-desc">电价上涨对三家云厂商的影响，先澄清还没说死的几项，再给研究计划</span>
+          </button>
           <button class="demo-btn" id="demoCreateTask">
-            <span class="demo-btn-title">2. 一句话下达长周期任务</span>
+            <span class="demo-btn-title">3. 一句话下达长周期任务</span>
             <span class="demo-btn-desc">在主对话中输入自然语言 → AI 拆解监控规则 → 一键同步至任务管理</span>
           </button>
           <button class="demo-btn" id="demoTriggerAlert">
-            <span class="demo-btn-title">3. 模拟突发持仓异动暂停确认</span>
+            <span class="demo-btn-title">4. 模拟突发持仓异动暂停确认</span>
             <span class="demo-btn-desc">触发关键节点暂停，并在对话中弹出待确认卡片 + 自动记入跟踪日志</span>
           </button>
           <button class="demo-btn" id="demoMemoryCompare">
-            <span class="demo-btn-title">4. 跨会话自动对齐记忆对比方案</span>
+            <span class="demo-btn-title">5. 跨会话自动对齐记忆对比方案</span>
             <span class="demo-btn-desc">新开会话提问 20 万闲钱配置，助理自动引用购房目标与风险边界</span>
           </button>
           <button class="demo-btn" id="demoRecord">
-            <span class="demo-btn-title">5. 记录沟通或会议</span>
+            <span class="demo-btn-title">6. 记录沟通或会议</span>
             <span class="demo-btn-desc">从对话输入栏进入录音，边说边出转写，结束后整理成纪要</span>
           </button>
           <button class="demo-btn" id="demoKnowledge">
-            <span class="demo-btn-title">6. 打开知识库</span>
-            <span class="demo-btn-desc">查看与网站同一份资料，打开自动收入，或把个人纪要手动存进去</span>
+            <span class="demo-btn-title">7. 知识库</span>
+            <span class="demo-btn-desc">知识整理、知识空间与专题；个人纪要可先存进来，凑满两份自动收成专题</span>
           </button>
           <button class="demo-btn" id="demoOpenConnectors">
-            <span class="demo-btn-title">7. 打开关于我里的连接应用</span>
-            <span class="demo-btn-desc">在关于我里开关日历、Zoom、邮箱授权</span>
+            <span class="demo-btn-title">8. 打开关于我里的连接应用</span>
+            <span class="demo-btn-desc">在关于我里开关 Google 日历、Zoom、Gmail、Plaid、Notion 等应用</span>
           </button>
-          <button class="demo-btn" id="demoScheduleHabits">
-            <span class="demo-btn-title">8. 日程与习惯</span>
-            <span class="demo-btn-desc">勿扰、发薪日和看日程的时间单独记成一组，不放进风险或持仓</span>
+          <button class="demo-btn" id="demoMemoryModule">
+            <span class="demo-btn-title">9. 记忆</span>
+            <span class="demo-btn-desc">打开关于我里的记忆模块，查看风险、资金、目标、日程与习惯等全部分组</span>
           </button>
           <button class="demo-btn" id="demoCreateClient">
-            <span class="demo-btn-title">9. 建客户资料</span>
+            <span class="demo-btn-title">10. 建客户资料</span>
             <span class="demo-btn-desc">在对话里说给谁建资料，确认后生成客户档案</span>
           </button>
           <button class="demo-btn" id="demoAdvisor">
-            <span class="demo-btn-title">10. 机构 / 投顾合规场景</span>
+            <span class="demo-btn-title">11. 机构 / 投顾合规场景</span>
             <span class="demo-btn-desc">进入「客户」页切换客户档案，查看偏好与限制、变更历史、沟通纪要与合规完整度</span>
           </button>
           <button class="demo-btn" id="demoSettings">
-            <span class="demo-btn-title">11. 打开设置</span>
-            <span class="demo-btn-desc">助理语气、通知提醒、隐私与数据，以及导出 / 清除演示数据</span>
+            <span class="demo-btn-title">12. 打开设置</span>
+            <span class="demo-btn-desc">助理语气、通知提醒、重置密码、隐私与数据，以及导出 / 清除演示数据</span>
           </button>
         </div>
       </div>
     </aside>
   </div>
 
-  <script src="app.js?v=kb73"></script>
+  <script src="app.js?v=kb142"></script>
 </body>
 </html>
