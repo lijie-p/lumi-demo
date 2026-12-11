@@ -10,6 +10,7 @@ const state = {
   highlightedMemoryId: null,
   aboutMemoryOpen: false,
   demoPushesOpen: false,
+  researchClarifyOpen: {},
   recordReturnTab: 'chat',
   taskFilter: 'all',
   recFilter: 'all',
@@ -104,9 +105,9 @@ const state = {
     notifyTaskConfirm: true,
     notifyEvents: true,
     advisorAuditAlwaysOn: true,
-    advisorFeaturesEnabled: true,
+    advisorFeaturesEnabled: false,
     defaultClientId: 'c-chen',
-    knowledgeAutoSave: false
+    knowledgeAutoSave: true
   },
 
   sessions: [
@@ -114,6 +115,7 @@ const state = {
       id: 'sess-main',
       title: '今日管家简报与持仓盯守',
       updatedAt: '刚刚',
+      conversationMemory: [],
       messages: []
     },
     {
@@ -647,11 +649,51 @@ function savedGreetingName() {
   }
 }
 
+function greetingSkipped() {
+  if (greetingSkippedMemory) return true;
+  try {
+    return localStorage.getItem(GREETING_SKIPPED_KEY) === '1';
+  } catch (_) {
+    return false;
+  }
+}
+
+function needsGreetingName() {
+  return !savedGreetingName() && !greetingSkipped();
+}
+
+function setGreetingSkipped(on) {
+  greetingSkippedMemory = !!on;
+  try {
+    if (on) localStorage.setItem(GREETING_SKIPPED_KEY, '1');
+    else localStorage.removeItem(GREETING_SKIPPED_KEY);
+  } catch (_) {
+    // 本地文件写不进去时，这次会话仍记住跳过。
+  }
+}
+
 function applySavedGreetingName() {
   const name = savedGreetingName();
   if (!name) return;
   const self = state.clients.find(c => c.id === 'self');
   if (self) self.greetingName = name;
+  const session = state.sessions.find(item => item.id === 'sess-main');
+  if (session && !session.clientId) writeConversationMemory(session, 'preferred_name', `希望被称呼为${name}`);
+}
+
+function conversationMemoryList(session) {
+  if (!session) return [];
+  if (!Array.isArray(session.conversationMemory)) session.conversationMemory = [];
+  return session.conversationMemory;
+}
+
+function writeConversationMemory(session, key, text) {
+  if (!session || !key || !text) return;
+  const list = conversationMemoryList(session);
+  const item = { key, text: String(text).trim(), updatedAt: nowTimeStr() };
+  const index = list.findIndex(entry => entry.key === key);
+  if (index >= 0) list[index] = item;
+  else list.push(item);
 }
 
 function acceptGreetingName(raw) {
@@ -665,6 +707,7 @@ function acceptGreetingName(raw) {
     return;
   }
   greetingNameMemory = name;
+  setGreetingSkipped(false);
   try {
     localStorage.setItem(GREETING_NAME_KEY, name);
   } catch (_) {
@@ -675,8 +718,23 @@ function acceptGreetingName(raw) {
   const input = document.getElementById('chatInput');
   if (input) input.placeholder = COMPOSER_PLACEHOLDER;
   const session = getActiveSession();
-  if (isPersonalSession()) sealOnboardingMessages(session, name);
+  if (isPersonalSession()) {
+    sealOnboardingMessages(session, name);
+    writeConversationMemory(session, 'preferred_name', `希望被称呼为${name}`);
+  }
   showToast(`好，以后我就叫你${name}`);
+  renderAll();
+  requestAnimationFrame(() => {
+    const scroller = document.getElementById('chatScroll');
+    if (scroller) scroller.scrollTop = 0;
+  });
+}
+
+function skipGreetingName() {
+  setGreetingSkipped(true);
+  const input = document.getElementById('chatInput');
+  if (input) input.placeholder = COMPOSER_PLACEHOLDER;
+  showToast('好，之后你想怎么叫再说');
   renderAll();
   requestAnimationFrame(() => {
     const scroller = document.getElementById('chatScroll');
@@ -690,6 +748,7 @@ function greetingLooksLikeChat(text) {
 
 function clearGreetingName() {
   greetingNameMemory = '';
+  setGreetingSkipped(false);
   try {
     localStorage.removeItem(GREETING_NAME_KEY);
   } catch (_) {
@@ -778,7 +837,7 @@ function completeLogin(email) {
   }
   document.getElementById('loginGate')?.classList.add('hidden');
   const welcomeHidden = document.getElementById('welcomeGate')?.classList.contains('hidden');
-  if (welcomeHidden && !savedGreetingName()) {
+  if (welcomeHidden && needsGreetingName()) {
     document.getElementById('greetingNameInput')?.focus();
   }
 }
@@ -955,6 +1014,7 @@ function initClients() {
 let DEMO_SNAPSHOT = null;
 const WELCOME_STORAGE_KEY = 'lumi-welcome-consent-v2';
 const GREETING_NAME_KEY = 'lumi-greeting-name-v1';
+const GREETING_SKIPPED_KEY = 'lumi-greeting-skipped-v1';
 const COMPOSER_PLACEHOLDER = '发消息...';
 const NAME_PLACEHOLDER = '告诉我怎么称呼你';
 const CONNECTOR_PROMPT_KEY = 'lumi-connector-prompt-v1';
@@ -962,6 +1022,7 @@ const LOGIN_KEY = 'lumi-login-v1';
 const SHARE_ACCESS_KEY = 'lumi-share-access-v1';
 const SHARE_ACCESS_CODE = '0000';
 let greetingNameMemory = '';
+let greetingSkippedMemory = false;
 let connectorPromptMemory = '';
 let loginMemory = '';
 
@@ -972,9 +1033,9 @@ function getDefaultSettings() {
     notifyTaskConfirm: true,
     notifyEvents: true,
     advisorAuditAlwaysOn: true,
-    advisorFeaturesEnabled: true,
+    advisorFeaturesEnabled: false,
     defaultClientId: 'c-chen',
-    knowledgeAutoSave: false
+    knowledgeAutoSave: true
   };
 }
 
@@ -1077,6 +1138,7 @@ function restartDemo() {
   clearGreetingName();
   clearConnectorPrompt();
   state.demoPushesOpen = false;
+  state.researchClarifyOpen = {};
   clearLogin();
   document.getElementById('welcomeGate')?.classList.remove('hidden');
   document.getElementById('phoneFrame')?.classList.remove('record-detail-open');
@@ -1352,7 +1414,11 @@ function lumiStatusForCard(card) {
     if (card.status === 'confirmed') return '研究范围已经对齐';
     return '在跟你确认研究范围';
   }
-  if (card.type === 'research_plan') return card.status === 'pending' ? '研究计划等你看' : '这项研究已经开始';
+  if (card.type === 'research_plan') {
+    if (card.status === 'pending') return '研究计划等你看';
+    if (card.status === 'skipped') return '这次研究先不开始';
+    return '这项研究已经开始';
+  }
   if (card.type === 'task_clarify') {
     if (card.status === 'pending') return '在跟你确认任务条件';
     if (card.status === 'skipped') return '这次任务先不创建';
@@ -1373,7 +1439,7 @@ function lumiStatusForCard(card) {
 
 /** 头像下方状态：跟着当前对话场景走，而不是固定成盯守任务。 */
 function lumiStatusText() {
-  if (!savedGreetingName()) return '想先认识你';
+  if (needsGreetingName()) return '想先认识你';
   if (state.lumiThinking) return '正在想';
   if (document.getElementById('page-capture')?.classList.contains('active')) return '正在听你说';
 
@@ -1393,11 +1459,17 @@ function lumiStatusText() {
   if (isPersonalSession()) {
     if (!connectorPromptDone()) return '可以连接常用应用';
     const research = state.researchSessions || [];
+    if (research.some(item => item.status === 'failed')) return '研究没查成';
     if (research.some(item => item.status === 'running')) return '研究还在进行';
+    const clarifying = research.find(item => item.status === 'needs_clarification');
+    if (clarifying) {
+      return clarifying.clarification?.status === 'editing' ? '在改这一项' : '在跟你确认研究范围';
+    }
     if (research.some(item => item.status === 'needs_confirm')) return '研究计划等你看';
     if (decisionStatus) return decisionStatus;
     const briefs = state.recommendations.filter(item => !item.dismissed && !item.useful && !item.converted);
     if (briefs.length && state.settings.notifyEvents !== false) return '有几件事想先跟你说';
+    if (research.some(item => item.status === 'done' && !item.dismissed && !item.useful && !item.choice)) return '研究已经写好';
   }
 
   const runningCount = state.tasks.filter(item => item.status === 'running' || item.status === 'needs_confirm').length;
@@ -1859,14 +1931,12 @@ function renderResearchList() {
   document.getElementById('researchPageActions').innerHTML = '';
   // 改范围的草稿挂在原 Run 上，确认后仍是同一张卡。
   const entries = researchThreadEntries().filter(e => e.run || !e.plan?.card.reviseOfRunId);
-  const counts = new Map();
-  for (const e of entries) if (e.run) counts.set(e.researchId, (counts.get(e.researchId) || 0) + 1);
   const previousFocus = document.activeElement?.dataset.threadDetail;
   const scrollTop = body.scrollTop;
   body.innerHTML = entries.length ? `<div class="research-history-list">${entries.map(e => {
     const title = researchCardTitle(e.key, e.subject || e.question);
     const time = getActiveSession().messages[e.pos]?.time || e.run?.updatedAt;
-    const meta = [threadStatus(e), e.run && counts.get(e.researchId) > 1 ? `第 ${e.run.runIndex} 次研究` : '', time].filter(Boolean).join(' · ');
+    const meta = [threadStatus(e), time].filter(Boolean).join(' · ');
     return `<button type="button" class="research-history-session-card" data-thread-detail="${escapeHtml(e.key)}">
       <span class="research-history-head"><span class="push-research-mark">Research</span><span class="research-history-meta">${escapeHtml(meta)}</span><span class="research-history-arrow">${uiIcon('next')}</span></span>
       <strong class="research-history-session-title" title="${escapeHtml(title)}">${escapeHtml(title)}</strong>
@@ -1944,10 +2014,12 @@ function renderResearchConversation() {
       ${renderThreadPlan(entry)}
       ${related.filter(beforeResult).map(renderResearchChatMessage).join('')}
       ${run?.status === 'running' && !related.some(m => m.researchExecutionNotice) ? `<p class="kb-inline-note" role="status">${escapeHtml(run.line || '研究进行中，答案会出现在这里。')}</p>` : ''}
+      ${run?.status === 'failed' ? `<section class="research-thread-card"><h2 class="thread-card-title">没查成</h2><p class="rich-card-desc">${escapeHtml(run.line || '这次没查成。可以再试一次。')}</p><div class="card-btn-row"><button type="button" class="btn-solid-sm" data-research-retry="${escapeHtml(run.id)}">再试一次</button></div></section>` : ''}
       ${run?.status === 'done' ? `<section class="research-thread-card thread-result"><h2 class="thread-card-title">研究答案</h2>${researchOriginal(run).html}${researchReportList(run)}</section>` : ''}
       ${related.filter(m => !beforeResult(m)).map(renderResearchChatMessage).join('')}
     </div>`;
   bindChatCardEvents(body, live ? clarify : null);
+  bindPushActions(body);
   bindResearchReportPreviews(body);
   body.querySelector('[data-thread-edit-plan]')?.addEventListener('click', () => {
     plan.card.editing = true;
@@ -2132,6 +2204,7 @@ function researchStatusLabel(session) {
   if (session.status === 'running') return '还在查';
   if (session.status === 'needs_confirm') return '待你确认';
   if (session.status === 'done') return '已写好';
+  if (session.status === 'failed') return '没查成';
   if (session.status === 'dismissed') return '未开始';
   return '';
 }
@@ -2217,6 +2290,27 @@ function skipResearchSession(session) {
   if (!session || session.status !== 'needs_confirm') return;
   session.status = 'dismissed';
   showToast('这次先不开始');
+  renderAll();
+}
+
+function failResearchSession(session) {
+  if (!session) return;
+  session.status = 'failed';
+  session.line = '这次没查成。可以再试一次，还是这一次研究。';
+  session.updatedAt = `今天 ${nowTimeStr()}`;
+  const owner = state.sessions.find(chat => chat.id === researchOwnerId(session)) || getActiveSession();
+  deliverChatPush(owner, `research:${session.id}`, { replace: true });
+  renderAll();
+}
+
+function retryResearchSession(session) {
+  if (!session || session.status !== 'failed') return;
+  session.status = 'running';
+  session.line = session.runningLine || '我按原来的范围再查一次，写好了告诉你。';
+  session.updatedAt = `今天 ${nowTimeStr()}`;
+  showToast('我按这次研究再查一次');
+  const owner = state.sessions.find(chat => chat.id === researchOwnerId(session)) || getActiveSession();
+  deliverChatPush(owner, `research:${session.id}`, { replace: true });
   renderAll();
 }
 
@@ -2837,6 +2931,50 @@ const CONNECT_OFFER = [
   { id: 'conn-plaid', title: 'Plaid', desc: '证券与银行账户只读。不能交易', icon: 'plaid' }
 ];
 
+function runClarifyMessage(run) {
+  if (!run?.clarification) return null;
+  return { id: run.id, card: run.clarification, ownerRun: run };
+}
+
+function isResearchClarifyOpen(run) {
+  const card = run?.clarification;
+  if (!run?.id || !card) return false;
+  if (state.researchClarifyOpen?.[run.id]) return true;
+  if (card.status === 'editing') return true;
+  if ((card.index || 0) > 0) return true;
+  return !!(card.answers && Object.keys(card.answers).length);
+}
+
+function renderResearchQuestionChoices(msg) {
+  const c = msg.card;
+  const question = c.questions[c.index] || c.questions[0];
+  if (!question) return '';
+  if (c.status === 'editing') {
+    return `
+      <div class="rich-card-title">${escapeHtml(question.title)}</div>
+      <p class="rich-card-desc">你直接说这一题要改成什么。</p>
+      <div class="card-btn-row">
+        <button type="button" class="btn-outline-sm" data-research-skip="${msg.id}">跳过</button>
+      </div>`;
+  }
+  const picked = c.picked || question.suggestedId;
+  const last = c.index >= c.questions.length - 1;
+  const options = (question.options || []).map((option, index) => `
+    <button type="button" class="research-option ${option.id === picked ? 'selected' : ''}" data-research-pick="${msg.id}" data-option="${option.id}">
+      <span class="research-option-key">${String.fromCharCode(65 + index)}</span>
+      <span>${escapeHtml(option.label)}</span>
+    </button>
+  `).join('');
+  return `
+    <div class="rich-card-title">${escapeHtml(question.title)}</div>
+    ${question.suggest ? `<p class="rich-card-desc">建议：${escapeHtml(question.suggest)}</p>` : ''}
+    <div class="research-options">${options}</div>
+    <div class="card-btn-row">
+      <button type="button" class="btn-solid-sm" data-research-next="${msg.id}">${last ? '就按这些' : '下一题'}</button>
+      <button type="button" class="btn-outline-sm" data-research-skip="${msg.id}">跳过</button>
+    </div>`;
+}
+
 // 只在流中保存来源引用。卡片内容、附件和按钮始终读取最新业务状态。
 function deliverChatPush(chat, key, { replace = false } = {}) {
   if (!chat) return;
@@ -2915,7 +3053,7 @@ function renderChatPushes() {
   liveCards.connectBlock = '';
   liveCards.bindConnect = bindConnectOffers;
 
-  if (!savedGreetingName()) {
+  if (needsGreetingName()) {
     const input = document.getElementById('chatInput');
     if (input) input.placeholder = NAME_PLACEHOLDER;
     box.innerHTML = `
@@ -2926,12 +3064,14 @@ function renderChatPushes() {
           <input id="greetingNameInput" type="text" maxlength="12" placeholder="输入你的称呼" autocomplete="off" />
           <button type="submit" class="btn-solid-sm">就这样叫</button>
         </form>
+        <button type="button" class="greeting-skip" id="btnSkipGreeting">以后再说</button>
       </article>
     `;
     box.querySelector('#greetingNameForm').addEventListener('submit', e => {
       e.preventDefault();
       acceptGreetingName(box.querySelector('#greetingNameInput').value);
     });
+    box.querySelector('#btnSkipGreeting').addEventListener('click', skipGreetingName);
     return liveCards;
   }
   const namedInput = document.getElementById('chatInput');
@@ -2947,7 +3087,7 @@ function renderChatPushes() {
   const research = (state.researchSessions || []).filter(run => researchOwnerId(run) === chat.id && !chat.researchCardEdits?.[run.id]?.deleted);
   const researchRunning = researchRunningForPush(research);
   const researchCards = research.filter(s => {
-    if (s.status === 'needs_confirm' || s.status === 'needs_clarification') return true;
+    if (s.status === 'needs_confirm' || s.status === 'needs_clarification' || s.status === 'failed') return true;
     return s.status === 'done' && !s.dismissed && !s.useful && !s.choice;
   });
   const researchBadge = '<span class="push-research-mark">Research</span>';
@@ -2988,6 +3128,18 @@ function renderChatPushes() {
         </article>
       `;
     }
+    if (session.status === 'failed') {
+      return `
+        <article class="push-card push-card-research">
+          ${researchBadge}
+          <p class="push-lead"><button type="button" class="research-plan-open" data-research-read="${escapeHtml(session.id)}" aria-label="打开研究：${cardTitle}">${cardTitle}</button></p>
+          <p class="push-research-body">${escapeHtml(session.line || '这次没查成。可以再试一次，还是这一次研究。')}</p>
+          <div class="push-actions">
+            <button type="button" class="btn-solid-sm" data-research-retry="${session.id}">再试一次</button>
+          </div>
+        </article>
+      `;
+    }
     if (session.status === 'needs_confirm') {
       return `
         <article class="push-card push-card-research">
@@ -3002,6 +3154,36 @@ function renderChatPushes() {
         </article>
       `;
     }
+    if (session.status === 'needs_clarification') {
+      const clarifyMsg = runClarifyMessage(session);
+      const question = clarifyMsg?.card?.questions?.[clarifyMsg.card.index || 0];
+      const clarifyLead = '这项研究还有问题需要你确认，答完再开始查。';
+      const hasOptions = !!(clarifyMsg && question?.options?.length && clarifyMsg.card.status !== 'confirmed');
+      const open = hasOptions && isResearchClarifyOpen(session);
+      const head = `
+            ${researchBadge}
+            <p class="push-lead"><button type="button" class="research-plan-open" data-research-read="${escapeHtml(session.id)}" aria-label="打开研究：${cardTitle}">${cardTitle}</button></p>
+            <p class="push-research-body">${clarifyLead}</p>`;
+      if (hasOptions && open) {
+        const total = clarifyMsg.card.questions.length;
+        const step = (clarifyMsg.card.index || 0) + 1;
+        return `
+          <article class="push-card push-card-research">
+            ${head}
+            <p class="push-clarify-step">第 ${step} 题 / 共 ${total} 题</p>
+            ${renderResearchQuestionChoices(clarifyMsg)}
+          </article>
+        `;
+      }
+      return `
+        <article class="push-card push-card-research">
+          ${head}
+          <div class="push-actions">
+            <button type="button" class="btn-solid-sm" ${hasOptions ? `data-research-clarify-open="${escapeHtml(session.id)}"` : `data-research-read="${escapeHtml(session.id)}"`}>继续澄清</button>
+          </div>
+        </article>
+      `;
+    }
     return `
       <article class="push-card push-card-research">
         <button type="button" class="research-plan-open" data-research-read="${session.id}">
@@ -3009,7 +3191,7 @@ function renderChatPushes() {
           <p class="push-lead">${cardTitle}</p>
           ${body ? `<p class="push-research-body">${escapeHtml(body)}</p>` : ''}
           ${points}
-          <span class="push-research-meta">${session.status === 'needs_clarification' ? '继续澄清 ›' : escapeHtml(researchStatusLabel(session))}</span>
+          <span class="push-research-meta">${escapeHtml(researchStatusLabel(session))}</span>
         </button>
       </article>
     `;
@@ -3065,10 +3247,11 @@ function renderChatPushes() {
   }
   box.innerHTML = (opening.length > 1 ? '<h2 class="push-group-title">给你的更新</h2>' : '') + opening.join('');
   liveCards.connectBlock = connectHtml
-    ? invitation(`${dayGreeting()}，${savedGreetingName()}。要不要先连上你常用的应用？`) + connectHtml
+    ? invitation(savedGreetingName() ? `${dayGreeting()}，${savedGreetingName()}。要不要先连上你常用的应用？` : `${dayGreeting()}。要不要先连上你常用的应用？`) + connectHtml
     : '';
 
   bindPushActions(box);
+  bindChatCardEvents(box);
   return liveCards;
 }
 
@@ -3081,6 +3264,17 @@ function bindPushActions(box) {
   box.querySelectorAll('[data-research-push-skip]').forEach(btn => {
     btn.addEventListener('click', () => {
       skipResearchSession((state.researchSessions || []).find(item => item.id === btn.dataset.researchPushSkip));
+    });
+  });
+  box.querySelectorAll('[data-research-retry]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      retryResearchSession((state.researchSessions || []).find(item => item.id === btn.dataset.researchRetry));
+    });
+  });
+  box.querySelectorAll('[data-research-clarify-open]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      (state.researchClarifyOpen ||= {})[btn.dataset.researchClarifyOpen] = true;
+      renderAll();
     });
   });
   box.querySelectorAll('[data-research-read]').forEach(btn => {
@@ -3201,7 +3395,7 @@ function renderChatPage() {
   bindPushActions(stream);
   liveCards.bindConnect?.(stream);
   const composer = document.getElementById('chatInput');
-  if (composer && savedGreetingName()) {
+  if (composer && !needsGreetingName()) {
     const askingTask = session.messages.some(item => item.card?.type === 'task_clarify' && item.card.status === 'pending');
     composer.placeholder = askingTask ? '自定义描述...' : COMPOSER_PLACEHOLDER;
   }
@@ -3355,9 +3549,9 @@ function renderRichCard(msg) {
             isResolved
               ? `<button class="btn-solid-sm done" disabled>✓ 已处理（当前：${STATUS_LABELS[task.status]}）</button>
                  <button class="btn-outline-sm" data-open-task="${task.id}">查看跟踪日志</button>`
-              : `<button class="btn-solid-sm alert" data-resolve-task="${task.id}" data-action="adjust">暂缓加仓并调低阈值</button>
-                 <button class="btn-solid-sm sage" data-resolve-task="${task.id}" data-action="continue">按原计划继续盯守</button>
-                 <button class="btn-outline-sm" data-open-task="${task.id}">详情与日志</button>`
+              : `<button class="btn-solid-sm sage" data-resolve-task="${task.id}" data-action="continue">继续</button>
+                 <button class="btn-outline-sm" data-resolve-task="${task.id}" data-action="adjust">调整</button>
+                 <button class="btn-outline-sm" data-resolve-task="${task.id}" data-action="skip">这次不用</button>`
           }
         </div>
       </div>
@@ -3458,42 +3652,13 @@ function renderRichCard(msg) {
           ${rows}
         </div>`;
     }
-    const question = c.questions[c.index] || c.questions[0];
-    const picked = c.picked || question.suggestedId;
-    const last = c.index >= total - 1;
-    if (c.status === 'editing') {
-      return `
-        <div class="chat-rich-card">
-          <div class="rich-card-top">
-            <span class="rich-tag brand">问题澄清</span>
-            <span style="font-size:11px;color:var(--text-muted)">${c.index + 1}/${total}</span>
-          </div>
-          <div class="rich-card-title">${escapeHtml(question.title)}</div>
-          <p class="rich-card-desc">你直接说这一题要改成什么。</p>
-          <div class="card-btn-row">
-            <button class="btn-outline-sm" data-research-skip="${msg.id}">跳过</button>
-          </div>
-        </div>`;
-    }
-    const options = question.options.map((option, index) => `
-      <button type="button" class="research-option ${option.id === picked ? 'selected' : ''}" data-research-pick="${msg.id}" data-option="${option.id}">
-        <span class="research-option-key">${String.fromCharCode(65 + index)}</span>
-        <span>${escapeHtml(option.label)}</span>
-      </button>
-    `).join('');
     return `
       <div class="chat-rich-card">
         <div class="rich-card-top">
           <span class="rich-tag brand">问题澄清</span>
           <span style="font-size:11px;color:var(--text-muted)">${c.index + 1}/${total}</span>
         </div>
-        <div class="rich-card-title">${escapeHtml(question.title)}</div>
-        <p class="rich-card-desc">建议：${escapeHtml(question.suggest)}</p>
-        <div class="research-options">${options}</div>
-        <div class="card-btn-row">
-          <button class="btn-solid-sm" data-research-next="${msg.id}">${last ? '就按这些' : '下一题'}</button>
-          <button class="btn-outline-sm" data-research-skip="${msg.id}">跳过</button>
-        </div>
+        ${renderResearchQuestionChoices(msg)}
       </div>`;
   }
 
@@ -3722,7 +3887,12 @@ function openAttrPickSheet(msgId) {
 }
 
 function bindChatCardEvents(container, threadQuestion = null) {
-  const questionById = id => threadQuestion?.id === id ? threadQuestion : getActiveSession().messages.find(item => item.id === id);
+  const questionById = id => {
+    if (threadQuestion?.id === id) return threadQuestion;
+    const fromMessages = getActiveSession().messages.find(item => item.id === id);
+    if (fromMessages) return fromMessages;
+    return runClarifyMessage((state.researchSessions || []).find(item => item.id === id));
+  };
   container.querySelectorAll('[data-attr-confirm]').forEach(btn => {
     btn.addEventListener('click', () => {
       const msg = getActiveSession().messages.find(m => m.id === btn.dataset.attrConfirm);
@@ -3988,16 +4158,20 @@ function bindChatCardEvents(container, threadQuestion = null) {
 }
 
 function resolvePendingTask(taskId, action) {
-  settleWatch(taskId, action === 'adjust' ? 'accept' : 'skip');
+  if (action === 'adjust') {
+    openTaskDetailSheet(taskId);
+    return;
+  }
+  settleWatch(taskId, action === 'continue' ? 'accept' : 'skip');
 }
 
 // 处理用户在主对话页发出的自然语言消息
 function handleUserChatSubmit(rawText) {
   const text = rawText.trim();
   if (!text) return;
-  if (isPersonalSession() && !savedGreetingName()) {
+  if (isPersonalSession() && needsGreetingName()) {
     if (greetingLooksLikeChat(text)) {
-      showToast('这一步先填称呼；想说的事，填好后再在下面的框里发');
+      showToast('这一步先填称呼；想说的事，填好后再发。也可以点「以后再说」。');
       return;
     }
     acceptGreetingName(text);
@@ -4024,6 +4198,13 @@ function handleUserChatSubmit(rawText) {
       setLumiThinking(false);
       return;
     }
+    const editingRun = (state.researchSessions || []).find(item =>
+      researchOwnerId(item) === session.id && item.clarification?.type === 'research_question' && item.clarification.status === 'editing');
+    if (editingRun) {
+      applyResearchCustomAnswer(session, { id: editingRun.id, card: editingRun.clarification, ownerRun: editingRun }, text);
+      setLumiThinking(false);
+      return;
+    }
     const askingTask = [...session.messages].reverse().find(item => item.card?.type === 'task_clarify' && item.card.status === 'pending');
     if (askingTask) {
       applyTaskClarifyAnswer(session, askingTask, { id: 'custom', label: text, desc: '你自己写的条件' });
@@ -4042,7 +4223,7 @@ function handleUserChatSubmit(rawText) {
       return;
     }
     const sessClient = getSessionClient();
-    const mentioned = findMentionedAdvisorClient(text);
+    const mentioned = state.settings.advisorFeaturesEnabled ? findMentionedAdvisorClient(text) : null;
     const crossClient = !!(mentioned && sessClient && mentioned.id !== sessClient.id);
     if (sessClient && !crossClient) {
       if (state.activeClientId !== sessClient.id) switchClient(sessClient.id);
@@ -4672,6 +4853,7 @@ function finishTaskClarify(session, msg) {
 }
 
 function parseCreateClientIntent(text) {
+  if (!state.settings.advisorFeaturesEnabled) return null;
   if (!/(建|新建|创建|加).{0,8}客户|客户资料|客户档案/.test(text)) return null;
   const name = (text.match(/[\u4e00-\u9fa5]{1,3}(?:先生|女士)/) || [])[0] || '';
   const age = (text.match(/(\d{2})\s*岁/) || [])[1];
@@ -4827,16 +5009,13 @@ function generateAssistantReply(text, session, questionMessageId) {
     const sc = getSessionClient();
     const refs = sc
       ? sc.memories.filter(m => m.enabled).slice(0, 4).map(m => '🧠 ' + m.title.replace(/.*·\s*/, '').slice(0, 16))
-      : state.globalMemoryEnabled      ? ['🧠 R3 稳健成长', '🧠 2028购房首付 ¥120万', '🧠 单季回撤红线 -10%', '🧠 科技仓位已达38%']
-      : ['⚠️ 个人记忆对齐当前已关闭（仅给出通用建议）'];
+      : ['🧠 R3 稳健成长', '🧠 2028购房首付 ¥120万', '🧠 单季回撤红线 -10%', '🧠 科技仓位已达38%'];
 
     session.messages.push({
       id: `a-${Date.now()}`,
       role: 'assistant',
       time: nowTimeStr(),
-      text: state.globalMemoryEnabled
-        ? (sc ? `已对齐「」档案中的约束，以下为基于该客户情况的对比方案：` : '不用重复说明背景，我已自动对齐你的 3 年购房首付约束与稳健风险偏好，为你做了这组对比方案：')
-        : '提示：你当前关闭了「跨会话记忆对齐」，以下为通用对比；可在设置中重新开启。'
+      text: sc ? `已对齐「」档案中的约束，以下为基于该客户情况的对比方案：` : '不用重复说明背景，我已自动对齐你的 3 年购房首付约束与稳健风险偏好，为你做了这组对比方案：'
     });
     session.messages.push({
       id: `ac-${Date.now() + 1}`,
@@ -6015,7 +6194,7 @@ function openKnowledgeManageConnectionsSheet() {
   const html = `
     <p class="kb-add-lead" style="margin:0 0 12px">将资料添加到 Lemmic 知识库</p>
     ${renderKnowledgeAddBody()}
-    <button type="button" class="text-action-btn" id="btnKnowledgeSettingsFromSheet" style="margin-top:12px">${autoOn ? '去设置关闭自动收入' : '去设置开启自动收入'}</button>
+    <button type="button" class="text-action-btn" id="btnKnowledgeSettingsFromSheet" style="margin-top:12px">${autoOn ? '去设置关闭自动同步' : '去设置开启自动同步'}</button>
   `;
   openSheet('添加知识', html);
   bindKnowledgeAddActions(document.getElementById('sheetBody') || document);
@@ -8136,6 +8315,7 @@ function createNewChatSession(autoPrompt, clientId = null) {
     clientId: boundClient ? boundClient.id : null,
     title: boundClient ? `${boundClient.name} · 客户会话` : (autoPrompt ? autoPrompt.slice(0, 14) : `新对话 · ${nowTimeStr()}`),
     updatedAt: '刚刚',
+    conversationMemory: [],
     messages: [
       {
         id: `welcome-${Date.now()}`,
@@ -8183,7 +8363,7 @@ function renderSettingsPage() {
   const s = state.settings;
   const account = state.settingsScope === 'account';
   const section = state.settingsSection || '';
-  const labels = { tone: '语气风格', memory: '记忆与知识库', alerts: '主动推送', security: '账号与安全', privacy: '隐私与权限', data: '本地数据管理' };
+  const labels = { tone: '语气风格', memory: '知识库', alerts: '主动推送', security: '账号与安全', privacy: '隐私与权限', data: '本地数据管理' };
   const tones = { warm: '温暖亲和', professional: '专业克制', concise: '精简直达' };
   const group = (...rows) => `<div class="settings-card">${rows.join('')}</div>`;
   const titled = (title, ...rows) => `<div class="settings-group"><h2 class="settings-group-title">${title}</h2>${group(...rows)}</div>`;
@@ -8200,8 +8380,7 @@ function renderSettingsPage() {
       break;
     case 'memory':
       html = group(
-        settingsToggleRow('knowledgeAutoSave', '自动收入知识库', '只自动收入研究报告和已授权资料，不包括会议纪要、偏好和客户档案。', { id: 'toggleKnowledgeAuto', on: !!s.knowledgeAutoSave }),
-        settingsToggleRow('globalMemoryEnabled', '跨会话自动对齐偏好', '新对话与方案对比会沿用你的个人记忆。', { id: 'toggleGlobalMemory', on: state.globalMemoryEnabled })
+        settingsToggleRow('knowledgeAutoSave', '自动同步', '自动同步研究报告和已连接的资料', { id: 'toggleKnowledgeAuto', on: !!s.knowledgeAutoSave })
       );
       break;
     case 'alerts':
@@ -8225,9 +8404,8 @@ function renderSettingsPage() {
         + group(alerts, link('lock', 'privacy', connected), link('data', 'data'))
         + group(settingsLink('exit', '退出登录', { id: 'btnLogout' }))
         : titled('语气风格', ...Object.entries(tones).map(([key, text]) => `<button type="button" class="settings-row settings-choice" data-tone="${key}" aria-pressed="${s.tone === key}"><span>${text}</span>${s.tone === key ? '<span aria-hidden="true">✓</span>' : ''}</button>`))
-          + titled('记忆与知识库',
-            settingsToggleRow('knowledgeAutoSave', '自动收入知识库', '只自动收入研究报告和已授权资料，不包括会议纪要、偏好和客户档案。', { id: 'toggleKnowledgeAuto', on: !!s.knowledgeAutoSave }),
-            settingsToggleRow('globalMemoryEnabled', '跨会话自动对齐偏好', '新对话与方案对比会沿用你的个人记忆。', { id: 'toggleGlobalMemory', on: state.globalMemoryEnabled }))
+          + titled('知识库',
+            settingsToggleRow('knowledgeAutoSave', '自动同步', '自动同步研究报告和已连接的资料', { id: 'toggleKnowledgeAuto', on: !!s.knowledgeAutoSave }))
           + titled('主动推送',
             settingsToggleRow('notifyTaskConfirm', '任务待确认提醒', '持仓异动、临近到期等需要你决定的事项。'),
             settingsToggleRow('notifyEvents', '事件推送', '会议、日历和需要跟进的事件。'));
@@ -8430,6 +8608,7 @@ function deleteAccount() {
   clearGreetingName();
   clearConnectorPrompt();
   state.demoPushesOpen = false;
+  state.researchClarifyOpen = {};
   clearLogin();
   document.getElementById('welcomeGate')?.classList.remove('hidden');
   document.getElementById('phoneFrame')?.classList.remove('record-detail-open');
@@ -8476,17 +8655,12 @@ function bindSettingsPageEvents() {
   document.getElementById('toggleKnowledgeAuto')?.addEventListener('change', e => {
     state.settings.knowledgeAutoSave = e.target.checked;
     if (!e.target.checked) {
-      showToast('已关闭自动收入。已在库里的资料仍保留。');
+      showToast('已关闭自动同步。已在库里的资料仍保留。');
       renderAll();
       return;
     }
     const added = ingestAuthorizedKnowledge();
-    showToast(added.length ? `已收入 ${added.length} 份资料。会议纪要未自动收入。` : '已开启。之后的研究报告和已授权资料会自动收入。');
-    renderAll();
-  });
-  document.getElementById('toggleGlobalMemory')?.addEventListener('change', e => {
-    state.globalMemoryEnabled = e.target.checked;
-    showToast(state.globalMemoryEnabled ? '已开启跨会话个人记忆自动对齐' : '已暂停跨会话记忆对齐');
+    showToast(added.length ? `已同步 ${added.length} 份资料。聊天和会议纪要不会自动存。` : '已开启。研究报告和已连接的资料会自动同步到知识库。');
     renderAll();
   });
   document.querySelectorAll('[data-tone]').forEach(btn => {
@@ -8822,9 +8996,24 @@ function initEvents() {
     switchTab('memory');
     showToast('知识库首页已打开，专题示例也加上了');
   });
-  document.getElementById('demoCreateClient').addEventListener('click', () => {
+  document.getElementById('demoCreateClient')?.addEventListener('click', () => {
     switchTab('chat');
     handleUserChatSubmit('帮我建一位客户，王先生，45岁，想做教育金，每月结余大概2万，本金要稳');
+  });
+
+  document.getElementById('demoResearchFail')?.addEventListener('click', () => {
+    if (state.activeClientId !== 'self') switchClient('self');
+    state.activeSessionId = 'sess-main';
+    const run = (state.researchSessions || []).find(item => researchOwnerId(item) === 'sess-main')
+      || (state.researchSessions || [])[0];
+    if (!run) {
+      showToast('先做一次研究，再模拟失败');
+      return;
+    }
+    state.demoPushesOpen = true;
+    failResearchSession(run);
+    switchTab('chat');
+    showToast('这次研究没查成，可以再试一次');
   });
 }
 
@@ -8848,7 +9037,7 @@ function initWelcomeGate() {
       // 无持久化能力时，仅在当前会话关闭欢迎页。
     }
     gate.classList.add('hidden');
-    if (!savedGreetingName()) {
+    if (needsGreetingName()) {
       document.getElementById('greetingNameInput')?.focus();
     } else {
       showToast('欢迎使用 Lumi');

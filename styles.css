@@ -1771,8 +1771,43 @@ button {
   margin-bottom: 0;
 }
 
+.push-card-greeting .greeting-skip {
+  display: block;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.push-card-greeting .greeting-skip:hover {
+  color: var(--text-secondary, #5b6472);
+}
+
 .push-card-research {
   position: relative;
+}
+
+.push-clarify-step {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.push-card-research > .rich-card-title {
+  margin-top: 10px;
+}
+
+.push-card-research .research-options {
+  margin-top: 8px;
+}
+
+.push-card-research .card-btn-row {
+  margin-top: 12px;
 }
 
 .push-research-mark {

@@ -6,7 +6,7 @@
   <title>Lumi · 个人财务与日程助理 App 原型</title>
   <link rel="icon" type="image/jpeg" href="assets/lumi-avatar.jpg" />
   <link rel="apple-touch-icon" href="assets/lumi-avatar.jpg" />
-  <link rel="stylesheet" href="styles.css?v=kb187" />
+  <link rel="stylesheet" href="styles.css?v=kb191" />
 </head>
 <body>
   <!-- 同文档图标集：直接双击 Demo 也可用，不依赖图标字体或外部请求。 -->
@@ -649,8 +649,8 @@
             <span class="demo-btn-desc">触发关键节点暂停，并在对话中弹出待确认卡片 + 自动记入跟踪日志</span>
           </button>
           <button class="demo-btn" id="demoMemoryCompare">
-            <span class="demo-btn-title">5. 跨会话自动对齐记忆对比方案</span>
-            <span class="demo-btn-desc">新开会话提问 20 万闲钱配置，助理自动引用购房目标与风险边界</span>
+            <span class="demo-btn-title">5. 按你的情况对比方案</span>
+            <span class="demo-btn-desc">新开会话提问 20 万闲钱配置，助理引用购房目标与风险边界</span>
           </button>
           <button class="demo-btn" id="demoRecord">
             <span class="demo-btn-title">6. 记录沟通或会议</span>
@@ -668,17 +668,21 @@
             <span class="demo-btn-title">9. 记忆</span>
             <span class="demo-btn-desc">打开关于我里的记忆模块，查看风险、资金、目标、日程与习惯等全部分组</span>
           </button>
-          <button class="demo-btn" id="demoCreateClient">
-            <span class="demo-btn-title">10. 建客户资料</span>
-            <span class="demo-btn-desc">在对话里说给谁建资料，确认后生成客户档案</span>
+          <button class="demo-btn" id="demoResearchFail">
+            <span class="demo-btn-title">10. 研究失败再试一次</span>
+            <span class="demo-btn-desc">同一 Run 变成失败卡，点「再试一次」不新开研究</span>
           </button>
-          <button class="demo-btn" id="demoAdvisor">
-            <span class="demo-btn-title">11. 机构 / 投顾合规场景</span>
-            <span class="demo-btn-desc">进入「客户」页切换客户档案，查看偏好与限制、变更历史、沟通纪要与合规完整度</span>
+          <button class="demo-btn hidden" id="demoCreateClient" hidden>
+            <span class="demo-btn-title">建客户资料</span>
+            <span class="demo-btn-desc">本期不验收</span>
+          </button>
+          <button class="demo-btn hidden" id="demoAdvisor" hidden>
+            <span class="demo-btn-title">机构 / 投顾合规场景</span>
+            <span class="demo-btn-desc">本期入口隐藏</span>
           </button>
           <button class="demo-btn" id="demoSettings">
-            <span class="demo-btn-title">12. 打开设置</span>
-            <span class="demo-btn-desc">助理语气、通知提醒、记忆与知识库。重置密码在「关于我」的设置里</span>
+            <span class="demo-btn-title">11. 打开设置</span>
+            <span class="demo-btn-desc">助理语气、通知提醒、知识库自动同步。重置密码在「关于我」的设置里</span>
           </button>
         </div>
       </div>
@@ -686,6 +690,6 @@
   </div>
 
   <script src="assets/reports/preview-sources.js?v=kb170"></script>
-  <script src="app.js?v=kb190"></script>
+  <script src="app.js?v=kb199"></script>
 </body>
 </html>
