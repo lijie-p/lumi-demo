@@ -6,9 +6,44 @@
   <title>Lumi · 个人财务与日程助理 App 原型</title>
   <link rel="icon" type="image/jpeg" href="assets/lumi-avatar.jpg" />
   <link rel="apple-touch-icon" href="assets/lumi-avatar.jpg" />
-  <link rel="stylesheet" href="styles.css?v=kb142" />
+  <link rel="stylesheet" href="styles.css?v=kb187" />
 </head>
 <body>
+  <!-- 同文档图标集：直接双击 Demo 也可用，不依赖图标字体或外部请求。 -->
+  <svg class="ui-symbols" width="0" height="0" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="li-chat" viewBox="0 0 24 24"><path d="M7.5 4h9A4.5 4.5 0 0 1 21 8.5v5a4.5 4.5 0 0 1-4.5 4.5H11l-5.5 3v-3.6A4.5 4.5 0 0 1 3 13.5v-5A4.5 4.5 0 0 1 7.5 4Z"/><path d="M7.5 10.5h8"/></symbol>
+    <symbol id="li-tasks" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3.5"/><path d="m8 12 2.5 2.5 5.5-6"/></symbol>
+    <symbol id="li-book" viewBox="0 0 24 24"><path d="M12 6C9 4.2 6 4 3 4.8v14c3-.8 6-.6 9 1.2 3-1.8 6-2 9-1.2v-14c-3-.8-6-.6-9 1.2Z"/><path d="M12 6v14"/></symbol>
+    <symbol id="li-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.7"/><path d="M4.6 20c.7-3.7 3.3-5.8 7.4-5.8s6.7 2.1 7.4 5.8"/></symbol>
+    <symbol id="li-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.3 2"/></symbol>
+    <symbol id="li-condition" viewBox="0 0 24 24"><path d="M3 13h4l3-7 4 12 3-7h4"/></symbol>
+    <symbol id="li-back" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+    <symbol id="li-next" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></symbol>
+    <symbol id="li-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></g></symbol>
+    <symbol id="li-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="li-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="li-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.6 15.6 4.4 4.4"/></symbol>
+    <symbol id="li-gear" viewBox="0 0 24 24"><path d="m10 3 .6-1h2.8l.6 1 .5 1.8 1.7 1 1.9-.5 1.2.1 1.4 2.5-.6 1.1-1.3 1.3v2.1l1.3 1.3.6 1.1-1.4 2.5-1.2.1-1.9-.5-1.7 1L14 21l-.6 1h-2.8l-.6-1-.5-1.8-1.7-1-1.9.5-1.2-.1-1.4-2.5.6-1.1 1.3-1.3v-2.1L3.9 10l-.6-1.1 1.4-2.5 1.2-.1 1.9.5 1.7-1Z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+    <symbol id="li-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 10.8v.8a6.5 6.5 0 0 0 13 0v-.8M12 18v3m-3 0h6"/></symbol>
+    <symbol id="li-wave" viewBox="0 0 24 24"><path d="M3.5 10v4m4-8v12M12 3.5v17m4.5-14v11m4-7.5v4"/></symbol>
+    <symbol id="li-send" viewBox="0 0 24 24"><path d="M12 19V5.5m-6 6 6-6 6 6"/></symbol>
+    <symbol id="li-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4.5 4.7v11a1.8 1.8 0 0 1-1.8 1.8H6.8A1.8 1.8 0 0 1 5 19.2V5.3c0-1 .4-1.8 1-1.8Z"/><path d="M13.5 3.8v5h4.7M8.5 13h6.8m-6.8 3.4h4.7"/></symbol>
+    <symbol id="li-slides" viewBox="0 0 24 24"><path d="M3 4h18M5 4v12h14V4M12 16v4m-3 1 3-2 3 2m-7-10 3-2 3 1 2-2"/></symbol>
+    <symbol id="li-folder" viewBox="0 0 24 24"><path d="M3 7V5.8A1.8 1.8 0 0 1 4.8 4h4l2.4 2.6H19A2 2 0 0 1 21 8.6V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/><path d="M3.5 10h17"/></symbol>
+    <symbol id="li-chart" viewBox="0 0 24 24"><path d="M4 4v15h16M8 15v-4m5 4V8m5 7V5"/></symbol>
+    <symbol id="li-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c.5-3 2.6-5 6-5s5.5 2 6 5M16 5.5a3 3 0 0 1 0 5.7M17 14.3c2.4.4 3.8 2 4.2 4.3"/></symbol>
+    <symbol id="li-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V7M3.5 12.5c5.5 2 11.5 2 17 0M12 12v3"/></symbol>
+    <symbol id="li-wallet" viewBox="0 0 24 24"><path d="m5 7 11-3v3"/><rect x="3" y="7" width="18" height="13" rx="2.6"/><path d="M21 11.5h-4a2 2 0 0 0 0 4h4"/></symbol>
+    <symbol id="li-bell" viewBox="0 0 24 24"><path d="M5 16.5h14l-2-3.8V9a5 5 0 0 0-10 0v3.7zM10 19.5a2.3 2.3 0 0 0 4 0"/></symbol>
+    <symbol id="li-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10m-4 4v2.5"/></symbol>
+    <symbol id="li-data" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v11h14V9M10 13h4"/></symbol>
+    <symbol id="li-download" viewBox="0 0 24 24"><path d="M12 3.5v11m-4.5-4 4.5 4.5 4.5-4.5M4.5 16v4h15v-4"/></symbol>
+    <symbol id="li-delete" viewBox="0 0 24 24"><path d="M4 6.5h16M9 6.5v-3h6v3m-9 0 1 14h10l1-14M10 10v7m4-7v7"/></symbol>
+    <symbol id="li-exit" viewBox="0 0 24 24"><path d="M10 4H5v16h5m-1-8h12m-5-5 5 5-5 5"/></symbol>
+    <symbol id="li-alert" viewBox="0 0 24 24"><path d="m10.5 4.8-8 13.7a1.4 1.4 0 0 0 1.2 2.1h16.6a1.4 1.4 0 0 0 1.2-2.1l-8-13.7a1.7 1.7 0 0 0-3 0Z"/><path d="M12 9v4.5m0 3v.2"/></symbol>
+    <symbol id="li-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M7.5 3v4m9-4v4m-13 3.5h17M8 14.5h3"/></symbol>
+    <symbol id="li-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v11h14V9M10 20v-6h4v6"/></symbol>
+  </defs></svg>
   <section class="share-access-gate hidden" id="shareAccessGate" aria-labelledby="shareAccessTitle">
     <div class="share-access-card">
       <img class="share-access-logo" src="assets/lumi-avatar.jpg" alt="" width="56" height="56" />
@@ -94,22 +129,14 @@
                   <div class="lh-sub" id="assistantStatusText">正在盯守 5 项任务</div>
                 </div>
               <div class="header-actions">
-                <button class="icon-btn" id="btnHistorySessions" title="会话与记录" aria-label="会话与记录">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 7v5l3 2" />
-                  </svg>
+                <button type="button" class="icon-btn" id="btnResearchClock" title="研究" aria-label="打开研究列表">
+                  <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-clock"/></svg>
                 </button>
                 <button class="icon-btn" id="btnNewSession" title="开启新对话" aria-label="开启新对话">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
+                  <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-plus"/></svg>
                 </button>
                 <button class="icon-btn" id="btnOpenSettingsChat" title="设置" aria-label="设置">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="3" />
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                  </svg>
+                  <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-gear"/></svg>
                 </button>
               </div>
               </div>
@@ -134,17 +161,10 @@
             <div class="chat-composer-wrap">
               <form class="composer-box" id="chatForm">
                 <button type="button" class="voice-btn" id="btnVoiceSimulate" title="语音输入示例" aria-label="语音输入">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="9" y="2" width="6" height="12" rx="3" />
-                    <path d="M5 10v1a7 7 0 0 0 14 0v-1" />
-                    <path d="M12 18v4" />
-                  </svg>
+                  <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-mic"/></svg>
                 </button>
                 <button type="button" class="record-btn" id="btnOpenCommunicationRecordIcon" title="记录沟通或会议" aria-label="记录沟通或会议">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="8" />
-                    <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
-                  </svg>
+                  <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-wave"/></svg>
                 </button>
                 <input
                   type="text"
@@ -153,10 +173,7 @@
                   autocomplete="off"
                 />
                 <button type="submit" class="send-btn" aria-label="发送">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 19V5" />
-                    <path d="m5 12 7-7 7 7" />
-                  </svg>
+                  <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-send"/></svg>
                 </button>
               </form>
             </div>
@@ -165,12 +182,9 @@
           <!-- ==================== 页面 2：任务管理 ==================== -->
           <section class="page" id="page-tasks" aria-label="任务管理">
             <header class="app-header">
-              <div>
-                <h1 class="page-title">任务</h1>
-                <p class="page-subtitle">一句话委托 · 后台盯守 · 关键节点暂停确认</p>
-              </div>
+              <h1 class="page-title">任务</h1>
               <button class="primary-pill-btn" id="btnOpenNewTask">
-                <span>+ 新建任务</span>
+                <span>新建</span>
               </button>
             </header>
 
@@ -230,16 +244,10 @@
               </div>
               <div class="header-actions">
                 <button class="icon-btn" id="btnKnowledgeSearch" type="button" title="搜索" aria-label="搜索资料">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m20 20-3.5-3.5" />
-                  </svg>
+                  <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-search"/></svg>
                 </button>
                 <button class="icon-btn" id="btnOpenSettingsMemory" title="设置" aria-label="设置">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="3" />
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                  </svg>
+                  <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-gear"/></svg>
                 </button>
               </div>
             </header>
@@ -254,17 +262,13 @@
             </div>
             <header class="app-header knowledge-preview-header hidden" id="knowledgePreviewHeader">
               <button class="icon-btn" id="btnKnowledgeBack" type="button" aria-label="返回">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m15 18-6-6 6-6" />
-                </svg>
+                <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-back"/></svg>
               </button>
             </header>
             <header class="app-header kb-topic-header knowledge-space-header hidden" id="knowledgeSpaceHeader">
               <div class="kb-topic-header-top">
                 <button class="icon-btn kb-detail-back" id="btnKnowledgeSpaceBack" type="button" aria-label="返回知识库">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m15 18-6-6 6-6" />
-                  </svg>
+                  <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-back"/></svg>
                 </button>
               </div>
               <h1 class="kb-topic-page-title" id="knowledgeSpaceTitle">知识空间</h1>
@@ -278,9 +282,7 @@
                 </div>
                 <div class="hidden" id="clientProfilePage">
                   <button class="client-profile-back" id="btnBackToClientDirectory" type="button" aria-label="返回客户列表" title="返回客户列表">
-                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="m15 18-6-6 6-6" />
-                    </svg>
+                    <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-back"/></svg>
                   </button>
                   <div class="client-profile-heading">
                     <div class="client-profile-heading-name" id="clientProfileName"></div>
@@ -289,8 +291,8 @@
                   <div id="clientDetailArea">
                     <div class="compliance-card" id="complianceSummary"></div>
                     <div class="audit-toolbar">
-                      <button class="btn-solid-sm" id="btnAddComm" type="button">＋ 记录沟通纪要</button>
-                      <button class="btn-outline-sm" id="btnRecordClientMeeting" type="button">🎙 语音记录</button>
+                      <button class="btn-solid-sm" id="btnAddComm" type="button"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-plus"/></svg> 记录沟通纪要</button>
+                      <button class="btn-outline-sm" id="btnRecordClientMeeting" type="button"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-wave"/></svg> 语音记录</button>
                       <button class="btn-outline-sm" id="btnExportAudit" type="button">导出合规记录</button>
                     </div>
                 </div>
@@ -323,21 +325,16 @@
               </div>
               <div class="header-actions">
                 <button class="icon-btn" id="btnOpenSettingsAbout" title="设置" aria-label="设置">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="3" />
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                  </svg>
+                  <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-gear"/></svg>
                 </button>
               </div>
             </header>
             <header class="app-header about-memory-header hidden" id="aboutMemoryHeader">
               <button class="icon-btn" id="btnAboutMemoryBack" type="button" aria-label="返回">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m15 18-6-6 6-6" />
-                </svg>
+                <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-back"/></svg>
               </button>
               <h1 class="page-title settings-title">记忆</h1>
-              <button class="primary-pill-btn" id="btnAddMemory">+ 新增记忆</button>
+              <span class="settings-header-spacer" aria-hidden="true"></span>
             </header>
             <div class="scroll-body">
               <div id="aboutHome">
@@ -359,9 +356,7 @@
           <section class="page" id="page-settings" aria-label="设置">
             <header class="app-header settings-header">
               <button class="icon-btn" id="btnSettingsBack" type="button" aria-label="返回">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m15 18-6-6 6-6" />
-                </svg>
+                <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-back"/></svg>
               </button>
               <h1 class="page-title settings-title" id="settingsPageTitle">设置</h1>
               <span class="settings-header-spacer" aria-hidden="true"></span>
@@ -373,9 +368,7 @@
           <section class="page" id="page-record" aria-label="沟通记录详情">
             <header class="app-header settings-header">
               <button class="icon-btn" id="btnRecordBack" type="button" aria-label="返回">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m15 18-6-6 6-6" />
-                </svg>
+                <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-back"/></svg>
               </button>
               <h1 class="page-title settings-title" id="recordPageTitle">沟通记录</h1>
               <span class="settings-header-spacer" aria-hidden="true"></span>
@@ -383,16 +376,22 @@
             <div class="scroll-body" id="recordPageBody"></div>
           </section>
 
-          <!-- ==================== 页面：研究结果（写完的长文，隐藏底部导航） ==================== -->
-          <section class="page" id="page-research" aria-label="研究结果">
+          <!-- ==================== 页面：研究会话列表、会话详情、计划和结果 ==================== -->
+          <section class="page" id="page-research" aria-labelledby="researchPageTitle">
             <header class="app-header settings-header">
               <button class="icon-btn" id="btnResearchBack" type="button" aria-label="返回">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m15 18-6-6 6-6" />
-                </svg>
+                <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-back"/></svg>
               </button>
               <h1 class="page-title settings-title" id="researchPageTitle">研究结果</h1>
-              <span class="settings-header-spacer" aria-hidden="true"></span>
+              <details id="researchCardMore" class="research-card-more hidden">
+                <summary class="icon-btn" aria-label="更多会话操作" title="更多会话操作">
+                  <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-more"/></svg>
+                </summary>
+                <div class="research-card-menu">
+                  <button type="button" id="btnRenameResearchCard">重命名</button>
+                  <button type="button" id="btnDeleteResearchCard">删除卡片</button>
+                </div>
+              </details>
             </header>
             <div class="scroll-body" id="researchPageBody"></div>
             <div class="research-page-dock" id="researchPageActions"></div>
@@ -403,17 +402,11 @@
             <header class="app-header kb-topic-header" id="topicPageHeader">
               <div class="kb-topic-header-top">
                 <button class="icon-btn kb-detail-back" id="btnTopicBack" type="button" aria-label="返回">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m15 18-6-6 6-6" />
-                  </svg>
+                  <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-back"/></svg>
                 </button>
                 <div class="kb-topic-more-wrap">
                   <button class="icon-btn kb-detail-back" id="btnTopicMore" type="button" aria-label="更多操作" aria-expanded="false" aria-haspopup="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <circle cx="5" cy="12" r="1.6" />
-                      <circle cx="12" cy="12" r="1.6" />
-                      <circle cx="19" cy="12" r="1.6" />
-                    </svg>
+                    <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-more"/></svg>
                   </button>
                   <div class="kb-topic-more-menu hidden" id="topicMoreMenu" role="menu">
                     <button type="button" class="kb-topic-more-item" id="btnTopicDismiss" role="menuitem">这些先不归在一起</button>
@@ -431,9 +424,7 @@
           <section class="page" id="page-capture" aria-label="记录沟通">
             <header class="app-header settings-header">
               <button class="icon-btn" id="btnCaptureBack" type="button" aria-label="返回">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m15 18-6-6 6-6" />
-                </svg>
+                <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-back"/></svg>
               </button>
               <h1 class="page-title settings-title" id="capturePageTitle">记录沟通</h1>
               <span class="capture-badge hidden" id="capturePageBadge">已告知</span>
@@ -447,7 +438,7 @@
               <div class="sheet-handle"></div>
               <div class="sheet-header">
                 <h2 id="sheetTitle">详情</h2>
-                <button class="sheet-close-btn" id="btnCloseSheet" aria-label="关闭">✕</button>
+                <button class="sheet-close-btn" id="btnCloseSheet" aria-label="关闭"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-close"/></svg></button>
               </div>
               <div class="sheet-body" id="sheetBody"></div>
             </div>
@@ -461,9 +452,7 @@
         <nav class="bottom-nav" id="bottomNav" aria-label="主导航">
           <button class="nav-item active" data-tab="chat" aria-label="对话">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-              </svg>
+              <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-chat"/></svg>
               <span class="nav-badge hidden" id="navChatBadge">0</span>
             </span>
             <span class="nav-label">对话</span>
@@ -471,10 +460,7 @@
 
           <button class="nav-item" data-tab="tasks" aria-label="任务">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M9 11l3 3L22 4" />
-                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
+              <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-tasks"/></svg>
               <span class="nav-badge" id="navTaskBadge">2</span>
             </span>
             <span class="nav-label">任务</span>
@@ -482,21 +468,14 @@
 
           <button class="nav-item" data-tab="memory" aria-label="知识库">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
-                <path d="M9 18h6" />
-                <path d="M10 22h4" />
-              </svg>
+              <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-book"/></svg>
             </span>
             <span class="nav-label">知识库</span>
           </button>
 
           <button class="nav-item" data-tab="about" aria-label="关于我">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M20 21a8 8 0 0 0-16 0" />
-              </svg>
+              <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#li-user"/></svg>
             </span>
             <span class="nav-label">关于我</span>
           </button>
@@ -553,7 +532,6 @@
                 <p>把投资计划和重要决策转成任务，持续推进</p>
               </div>
             </div>
-            <p class="welcome-consent" id="welcomeConsentHint">继续使用即表示你同意<strong>用户协议</strong>与<strong>隐私政策</strong></p>
             <div class="welcome-actions">
               <button type="button" class="welcome-decline" id="btnWelcomeDecline">暂不使用</button>
               <button type="button" class="welcome-accept" id="btnWelcomeAccept">开始使用</button>
@@ -594,9 +572,8 @@
                 </svg>
               </button>
             </div>
-            <p class="login-consent">继续即表示你同意<strong>用户协议</strong>和<strong>隐私政策</strong></p>
           </div>
-          <form class="login-sheet hidden" id="loginForm">
+          <form class="login-sheet login-form hidden" id="loginForm">
             <button type="button" class="login-back" id="btnLoginBack" aria-label="返回">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6 9 12l6 6"/></svg>
             </button>
@@ -604,12 +581,37 @@
               <span>邮箱</span>
               <input id="loginEmail" type="email" inputmode="email" autocomplete="username" placeholder="name@email.com" />
             </label>
-            <label class="login-field">
+            <label class="login-field" id="loginCodeField">
+              <span>验证码</span>
+              <span class="login-code-row">
+                <input id="loginCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="输入 6 位验证码" />
+                <button type="button" class="login-code-send" id="btnSendLoginCode">获取验证码</button>
+              </span>
+            </label>
+            <label class="login-field hidden" id="loginPasswordField">
               <span>密码</span>
               <input id="loginPassword" type="password" autocomplete="current-password" placeholder="输入密码" />
             </label>
+            <div class="login-switch-row">
+              <button type="button" class="login-text-btn" id="btnLoginMode" data-mode="code">使用密码登录</button>
+              <button type="button" class="login-text-btn hidden" id="btnForgotPassword">忘记密码</button>
+            </div>
             <p class="login-error hidden" id="loginError"></p>
+            <p class="login-consent">继续即表示你同意<strong>用户协议</strong>和<strong>隐私政策</strong></p>
             <button type="submit" class="login-submit">登录</button>
+          </form>
+          <form class="login-sheet login-form hidden" id="loginReset">
+            <button type="button" class="login-back" id="btnLoginResetBack" aria-label="返回">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6 9 12l6 6"/></svg>
+            </button>
+            <h2 class="login-reset-title">忘记密码</h2>
+            <p class="login-reset-desc">填写邮箱后发送重置邮件，按邮件里的链接设置新密码。</p>
+            <label class="login-field">
+              <span>邮箱</span>
+              <input id="loginResetEmail" type="email" inputmode="email" autocomplete="username" placeholder="name@email.com" />
+            </label>
+            <p class="login-error hidden" id="loginResetError"></p>
+            <button type="submit" class="login-submit">发送重置邮件</button>
           </form>
         </section>
       </div>
@@ -640,7 +642,7 @@
           </button>
           <button class="demo-btn" id="demoCreateTask">
             <span class="demo-btn-title">3. 一句话下达长周期任务</span>
-            <span class="demo-btn-desc">在主对话中输入自然语言 → AI 拆解监控规则 → 一键同步至任务管理</span>
+            <span class="demo-btn-desc">先确认信号、价位和盯多久，确认后按这些条件开盯并同步到任务管理</span>
           </button>
           <button class="demo-btn" id="demoTriggerAlert">
             <span class="demo-btn-title">4. 模拟突发持仓异动暂停确认</span>
@@ -676,13 +678,14 @@
           </button>
           <button class="demo-btn" id="demoSettings">
             <span class="demo-btn-title">12. 打开设置</span>
-            <span class="demo-btn-desc">助理语气、通知提醒、重置密码、隐私与数据，以及导出 / 清除演示数据</span>
+            <span class="demo-btn-desc">助理语气、通知提醒、记忆与知识库。重置密码在「关于我」的设置里</span>
           </button>
         </div>
       </div>
     </aside>
   </div>
 
-  <script src="app.js?v=kb142"></script>
+  <script src="assets/reports/preview-sources.js?v=kb170"></script>
+  <script src="app.js?v=kb190"></script>
 </body>
 </html>
